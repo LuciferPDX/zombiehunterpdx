@@ -1146,26 +1146,10 @@
                 </div>
               </div>
 
-              <!-- ============================================================
-                   3) LIVE GAME BUILD SLOT
-                   Replace .game-placeholder inside #gameMount with:
-
-                   OPTION A — embedded iframe build:
-                   <iframe src="game/index.html" title="Zombie Hunter PDX"
-                           allow="autoplay; fullscreen; gamepad" allowfullscreen></iframe>
-
-                   OPTION B — HTML5 canvas build:
-                   <canvas id="gameCanvas" width="1280" height="720"
-                           aria-label="Zombie Hunter PDX game canvas"></canvas>
-                   ============================================================ -->
+              <!-- 3) LIVE GAME BUILD SLOT -->
               <div class="game-mount" id="gameMount">
-                <div class="game-placeholder" id="gamePlaceholder">
-                  <p class="game-placeholder__title">Game Slot Ready</p>
-                  <p class="game-placeholder__text">
-                    Drop your HTML5 <code>&lt;iframe&gt;</code> or <code>&lt;canvas&gt;</code> build inside <code>#gameMount</code> to launch Zombie Hunter PDX right here.
-                  </p>
-                  <button class="btn btn--ghost" id="resetStageBtn" type="button">Back to Title</button>
-                </div>
+                <iframe src="game/index.html" title="Zombie Hunter PDX"
+                        allow="autoplay; fullscreen; gamepad" allowfullscreen></iframe>
               </div>
             </div>
           </div>
