@@ -241,10 +241,19 @@
 
     .stage-bar {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 8px 12px;
       margin-bottom: 6px;
+    }
+
+    .stage-bar__left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 14px;
+      min-width: 0;
     }
 
     .stage__status {
@@ -263,6 +272,49 @@
       height: 2px;
       background: var(--accent);
       transform: rotate(-35deg);
+    }
+
+    /* Subtle Active Development pill linking to the Roadmap */
+    .dev-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 3px 10px;
+      background: rgba(255, 106, 62, 0.08);
+      border: 1px solid rgba(255, 106, 62, 0.38);
+      border-radius: 999px;
+      color: var(--steel-bright);
+      font-family: var(--font-display);
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      text-decoration: none;
+      line-height: 1.25;
+      white-space: nowrap;
+      transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .dev-pill:hover,
+    .dev-pill:focus-visible {
+      background: rgba(255, 106, 62, 0.18);
+      border-color: rgba(255, 106, 62, 0.75);
+      color: var(--text);
+      box-shadow: 0 0 12px rgba(255, 106, 62, 0.22);
+    }
+    .dev-pill__dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+      flex-shrink: 0;
+      animation: pulse 2.2s ease-in-out infinite;
+    }
+    .dev-pill__sep {
+      color: rgba(207, 216, 225, 0.4);
+    }
+    .dev-pill__cta {
+      color: var(--accent-hot);
     }
 
     .fullscreen-btn {
@@ -579,6 +631,261 @@
       height: 100%;
       background: linear-gradient(180deg, #121821 0%, #0b0f16 100%);
       clip-path: polygon(13px 0, calc(100% - 13px) 0, 100% 13px, 100% calc(100% - 13px), calc(100% - 13px) 100%, 13px 100%, 0 calc(100% - 13px), 0 13px);
+    }
+
+    .section {
+      scroll-margin-top: calc(var(--nav-h) + 22px);
+    }
+
+    /* ---------- DEVELOPMENT STATUS & PHASED ROADMAP ---------- */
+    .roadmap {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .status-banner__inner {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 28px 32px;
+      background:
+        radial-gradient(ellipse 65% 130% at 0% 0%, rgba(255, 106, 62, 0.14), transparent 60%),
+        linear-gradient(180deg, #141b25 0%, #0b1017 100%);
+    }
+
+    .status-banner__top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+    }
+
+    .status-banner__heading {
+      margin: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-display);
+      font-size: clamp(1.45rem, 1.15rem + 1.2vw, 1.95rem);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text);
+      line-height: 1.08;
+    }
+
+    .status-banner__pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 106, 62, 0.48);
+      background: rgba(255, 106, 62, 0.1);
+      color: var(--accent-hot);
+      font-family: var(--font-display);
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .status-banner__text {
+      margin: 0;
+      max-width: 780px;
+      font-size: 0.95rem;
+      color: #c8d2de;
+      line-height: 1.62;
+    }
+
+    .status-banner__notes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 20px;
+      margin: 2px 0 0;
+      padding: 12px 0 0;
+      border-top: 1px solid rgba(154, 170, 189, 0.14);
+      list-style: none;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+    .status-banner__notes li {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .status-banner__notes li::before {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-radius: 1px;
+      background: var(--accent);
+      transform: rotate(45deg);
+      flex-shrink: 0;
+    }
+
+    .roadmap__subheading {
+      margin: 6px 0 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+    }
+    .roadmap__subtitle {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(1.35rem, 1.15rem + 0.9vw, 1.75rem);
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--steel-bright);
+      line-height: 1.1;
+    }
+
+    .roadmap__legend {
+      display: flex;
+      flex-wrap: wrap;
+      flex-wrap: balance;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .roadmap__grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .roadmap-card__inner {
+      display: grid;
+      /* Same-cascade fallback + subgrid-ready vertical rhythm */
+      grid-template-rows: auto auto 1fr;
+      gap: 10px;
+      padding: 22px 24px;
+      transition: background 0.2s ease;
+    }
+    .roadmap-card:hover .roadmap-card__inner {
+      background: linear-gradient(180deg, #171f2b 0%, #0e141d 100%);
+    }
+
+    .roadmap-card__meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .roadmap-card__phase {
+      font-family: var(--font-display);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--steel);
+    }
+
+    /* Status tags — swap modifier class when items move between phases:
+       .roadmap-badge--in-progress | .roadmap-badge--next-up | .roadmap-badge--ongoing | .roadmap-badge--planned | .roadmap-badge--shipped */
+    .roadmap-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-family: var(--font-display);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      line-height: 1.25;
+      white-space: nowrap;
+      border: 1px solid rgba(154, 170, 189, 0.35);
+      background: rgba(154, 170, 189, 0.1);
+      color: var(--steel-bright);
+    }
+    .roadmap-badge::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
+    }
+    .roadmap-badge--in-progress {
+      border-color: rgba(255, 106, 62, 0.65);
+      background: rgba(255, 106, 62, 0.14);
+      color: #ff9a76;
+    }
+    .roadmap-badge--in-progress::before {
+      box-shadow: 0 0 8px var(--accent);
+      animation: pulse 2s ease-in-out infinite;
+    }
+    .roadmap-badge--next-up {
+      border-color: rgba(245, 185, 76, 0.52);
+      background: rgba(245, 185, 76, 0.1);
+      color: #f6c96f;
+    }
+    .roadmap-badge--ongoing {
+      border-color: rgba(111, 189, 255, 0.45);
+      background: rgba(111, 189, 255, 0.1);
+      color: #93ceff;
+    }
+    .roadmap-badge--planned {
+      border-color: rgba(154, 170, 189, 0.38);
+      background: rgba(154, 170, 189, 0.08);
+      color: #c2ccd8;
+    }
+    .roadmap-badge--shipped {
+      border-color: rgba(88, 214, 141, 0.52);
+      background: rgba(88, 214, 141, 0.12);
+      color: #7ee2a8;
+    }
+
+    .roadmap-card__title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 1.32rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: var(--text);
+      line-height: 1.12;
+    }
+
+    .roadmap-card__desc {
+      margin: 0;
+      font-size: 0.9rem;
+      color: #b7c3d1;
+      line-height: 1.56;
+    }
+    .roadmap-card__desc strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .roadmap__closing {
+      margin: 4px 0 0;
+      padding: 14px 18px;
+      border-left: 2px solid var(--accent);
+      background: rgba(16, 22, 31, 0.62);
+      font-size: 0.89rem;
+      color: #c2ccd8;
+      line-height: 1.5;
+    }
+    .roadmap__closing strong {
+      color: var(--text);
+      font-weight: 600;
     }
 
     /* ---------- UPDATE 01 TEASER ---------- */
@@ -942,13 +1249,29 @@
        ============================================================ */
     @media (max-width: 780px) {
       .nav {
-        padding: 0 16px;
+        padding: 0 14px;
+        gap: 12px;
+      }
+      .brand {
+        font-size: 1.15rem;
+        gap: 8px;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      .brand__mark {
+        width: 24px;
+        height: 24px;
       }
       .nav__right {
-        gap: 14px;
+        gap: 12px;
+        min-width: 0;
       }
       .nav__links {
-        gap: 14px;
+        gap: 12px;
+      }
+      .nav__links a {
+        font-size: 0.84rem;
+        white-space: nowrap;
       }
       .nav-play-btn {
         display: none;
@@ -956,6 +1279,36 @@
       .hero {
         padding: 10px 12px 8px;
       }
+    }
+
+    @media (max-width: 520px) {
+      .nav {
+        padding: 0 12px;
+        gap: 8px;
+      }
+      .brand {
+        font-size: 0.98rem;
+        letter-spacing: 0.04em;
+        gap: 6px;
+      }
+      .brand__mark {
+        width: 22px;
+        height: 22px;
+      }
+      .nav__links {
+        gap: 9px;
+      }
+      .nav__links a {
+        font-size: 0.76rem;
+      }
+      .dev-pill {
+        font-size: 0.68rem;
+        padding: 3px 8px;
+        gap: 5px;
+      }
+    }
+
+    @media (max-width: 780px) {
       .stage {
         height: min(84vh, 760px);
         height: min(84dvh, 760px);
@@ -969,8 +1322,15 @@
         gap: 48px;
       }
       .teaser__banner-inner,
-      .about-card__inner {
+      .about-card__inner,
+      .status-banner__inner {
         padding: 24px 22px;
+      }
+      .roadmap__grid {
+        grid-template-columns: 1fr;
+      }
+      .roadmap-card__inner {
+        padding: 20px 20px;
       }
       .teaser__tunnel-bg {
         width: 100%;
@@ -994,11 +1354,14 @@
 
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
-      .teaser__pulse { animation: none; }
+      .teaser__pulse,
+      .dev-pill__dot,
+      .roadmap-badge--in-progress::before { animation: none; }
       .hero-overlay,
       .stage-loader,
       .stage-loader__bar,
-      .play-btn { transition: none; }
+      .play-btn,
+      .dev-pill { transition: none; }
     }
   </style>
 </head>
@@ -1025,6 +1388,7 @@
           <li><a href="#" data-placeholder="shop">Shop</a></li>
           <!-- TODO: Replace "#" with the live OmniVault URL. -->
           <li><a href="#" data-placeholder="omnivault">OmniVault</a></li>
+          <li><a href="#roadmap">Roadmap</a></li>
           <li><a href="#about" class="is-active">About</a></li>
         </ul>
 
@@ -1046,9 +1410,17 @@
     <section class="hero" aria-label="Zombie Hunter PDX game">
       <div class="hero__stage-wrap">
         <div class="stage-bar">
-          <div class="stage__status" id="stageStatus" aria-hidden="true">
-            <span class="stage__status-slash"></span>
-            <span id="stageStatusText">Stage 01 // Ready to Play</span>
+          <div class="stage-bar__left">
+            <div class="stage__status" id="stageStatus" aria-hidden="true">
+              <span class="stage__status-slash"></span>
+              <span id="stageStatusText">Stage 01 // Ready to Play</span>
+            </div>
+            <a class="dev-pill" href="#roadmap">
+              <span class="dev-pill__dot" aria-hidden="true"></span>
+              <span>Active Development • Early Build</span>
+              <span class="dev-pill__sep" aria-hidden="true">|</span>
+              <span class="dev-pill__cta">Roadmap ↓</span>
+            </a>
           </div>
           <button
             class="fullscreen-btn"
@@ -1094,7 +1466,7 @@
                     </svg>
                     <span>Play</span>
                   </button>
-                  <p class="play-meta">Click to load • HTML5 build</p>
+                  <p class="play-meta">Click to load • HTML5 Early Build</p>
                 </div>
               </div>
 
@@ -1121,6 +1493,126 @@
          BELOW THE FOLD
          ============================================================ -->
     <div class="below">
+
+      <!-- ---------- DEVELOPMENT STATUS & UPCOMING ROADMAP ---------- -->
+      <section class="section" id="roadmap" aria-labelledby="roadmapTitle">
+        <header class="section__head">
+          <p class="kicker">Development Status • Active Alpha</p>
+          <h2 class="section__title" id="roadmapTitle">Development Status &amp; Upcoming Roadmap</h2>
+        </header>
+
+        <div class="roadmap">
+          <!-- Status banner / intro -->
+          <article class="chamfer-card" aria-labelledby="devStatusHeading">
+            <div class="chamfer-card__inner status-banner__inner">
+              <div class="status-banner__top">
+                <h3 class="status-banner__heading" id="devStatusHeading">
+                  <span class="teaser__pulse" aria-hidden="true"></span>
+                  <span>Active Development Build</span>
+                </h3>
+                <span class="status-banner__pill">Active Alpha / Work in Progress</span>
+              </div>
+
+              <p class="status-banner__text">
+                Zombie Hunter PDX is currently in active early development at PDX ByteWorks.
+                What you're playing today is a foundational slice of a much larger experience—new
+                levels, systems, and gameplay polish are rolling out iteratively in upcoming releases.
+                Expect frequent updates as we build toward the full vision.
+              </p>
+
+              <ul class="status-banner__notes" role="list" aria-label="What to expect in early builds">
+                <li>Regular iterative patches adding levels, mechanics, and polish</li>
+                <li>Balancing tweaks, visual refinements, and evolving systems as playtesting progresses</li>
+              </ul>
+            </div>
+          </article>
+
+          <!-- Phased Roadmap heading & quick status legend -->
+          <div class="roadmap__subheading">
+            <h3 class="roadmap__subtitle" id="phasedRoadmapHeading">What's Coming Next (Phased Roadmap)</h3>
+            <ul class="roadmap__legend" role="list" aria-label="Roadmap status legend">
+              <li><span class="roadmap-badge roadmap-badge--in-progress">In Progress</span></li>
+              <li><span class="roadmap-badge roadmap-badge--next-up">Next Up</span></li>
+              <li><span class="roadmap-badge roadmap-badge--ongoing">Ongoing</span></li>
+              <li><span class="roadmap-badge roadmap-badge--planned">Planned</span></li>
+            </ul>
+          </div>
+
+          <!--
+            ROADMAP CARDS:
+            To update an item as builds ship, swap the badge class and label:
+            - roadmap-badge--in-progress  ("In Progress")
+            - roadmap-badge--next-up      ("Next Up")
+            - roadmap-badge--ongoing      ("Ongoing")
+            - roadmap-badge--planned      ("Planned")
+            - roadmap-badge--shipped      ("Shipped")
+          -->
+          <ol class="roadmap__grid" role="list" aria-labelledby="phasedRoadmapHeading">
+            <li class="chamfer-card roadmap-card">
+              <div class="chamfer-card__inner roadmap-card__inner">
+                <div class="roadmap-card__meta">
+                  <span class="roadmap-card__phase">Phase 01</span>
+                  <span class="roadmap-badge roadmap-badge--in-progress">In Progress</span>
+                </div>
+                <h4 class="roadmap-card__title">Expanded Campaign &amp; New Locations</h4>
+                <p class="roadmap-card__desc">
+                  Building beyond the current 5 levels (including The Lloyd Center Mall) toward the
+                  8-level update featuring the <strong>Shanghai Tunnels</strong> expansion, plus new
+                  enemy encounters and stage-specific environmental polish.
+                </p>
+              </div>
+            </li>
+
+            <li class="chamfer-card roadmap-card">
+              <div class="chamfer-card__inner roadmap-card__inner">
+                <div class="roadmap-card__meta">
+                  <span class="roadmap-card__phase">Phase 02</span>
+                  <span class="roadmap-badge roadmap-badge--next-up">Next Up</span>
+                </div>
+                <h4 class="roadmap-card__title">Abandoned Military Base Meta-Layer</h4>
+                <p class="roadmap-card__desc">
+                  A persistent progression hub connecting runs between missions so players have deeper
+                  long-term goals beyond single-stage clears.
+                </p>
+              </div>
+            </li>
+
+            <li class="chamfer-card roadmap-card">
+              <div class="chamfer-card__inner roadmap-card__inner">
+                <div class="roadmap-card__meta">
+                  <span class="roadmap-card__phase">Phase 03</span>
+                  <span class="roadmap-badge roadmap-badge--next-up">Next Up</span>
+                </div>
+                <h4 class="roadmap-card__title">Upgrade Station &amp; Bio Shard Economy</h4>
+                <p class="roadmap-card__desc">
+                  Expanded progression around <strong>Bio Shards</strong>, allowing players to invest in
+                  core upgrades (<strong>Power</strong>, <strong>Health</strong>, and <strong>Aid</strong>)
+                  between levels, paired with optional, non-intrusive rewarded ad bonuses.
+                </p>
+              </div>
+            </li>
+
+            <li class="chamfer-card roadmap-card">
+              <div class="chamfer-card__inner roadmap-card__inner">
+                <div class="roadmap-card__meta">
+                  <span class="roadmap-card__phase">Continuous</span>
+                  <span class="roadmap-badge roadmap-badge--ongoing">Ongoing</span>
+                </div>
+                <h4 class="roadmap-card__title">Combat, AI &amp; Animation Refinements</h4>
+                <p class="roadmap-card__desc">
+                  Continued smoothing of boss behaviors, survivor idle/movement animations, mission
+                  HUD clarity, and overall game feel based on playtesting.
+                </p>
+              </div>
+            </li>
+          </ol>
+
+          <p class="roadmap__closing">
+            Follow along as new patches drop—each release moves <strong>Zombie Hunter PDX</strong>
+            closer to v1.0.
+          </p>
+        </div>
+      </section>
 
       <!-- ---------- UPDATE 01 TEASER: COMING SOON ---------- -->
       <section class="section" id="coming-soon" aria-labelledby="comingSoonTitle">
