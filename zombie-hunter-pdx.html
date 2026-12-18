@@ -1,0 +1,1563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zombie Hunter PDX — PDX ByteWorks</title>
+  <meta name="description" content="Zombie Hunter PDX: a five-level 2-D action-horror survival shooter by PDX ByteWorks. Play in your browser and take back the city.">
+  <meta name="theme-color" content="#06080b">
+
+  <!-- Inline SVG favicon: steel hexagon with a P (matches the header mark). -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' rx='5' fill='%230b0f15'/%3E%3Cpath d='M14 3.2 23.4 8.6v10.8L14 24.8 4.6 19.4V8.6Z' fill='none' stroke='%23cfd8e1' stroke-width='1.8'/%3E%3Cpath d='M10.4 19V9.4h4.2a3.3 3.3 0 0 1 0 6.6h-4.2' fill='none' stroke='%23ff6a3e' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
+
+  <!-- Fonts: Barlow Condensed for display headings, Inter for body and UI. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg: #06080b;
+      --bg-elevated: #0d1219;
+      --panel: #10161f;
+      --panel-soft: rgba(16, 22, 31, 0.88);
+      --steel: #6a7685;
+      --steel-bright: #cfd8e1;
+      --steel-dim: #2b3440;
+      --accent: #ff6a3e;
+      --accent-hot: #ff875e;
+      --accent-glow: rgba(255, 106, 62, 0.42);
+      --text: #eef2f6;
+      --text-muted: #98a4b3;
+      --grid-line: rgba(130, 150, 175, 0.08);
+      --font-display: 'Barlow Condensed', system-ui, -apple-system, sans-serif;
+      --font-ui: 'Inter', system-ui, -apple-system, sans-serif;
+      --nav-h: 64px;
+      --max-w: 1120px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-ui);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 80% 45% at 50% 0%, rgba(255, 106, 62, 0.08), transparent 65%),
+        radial-gradient(ellipse 65% 35% at 50% 98%, rgba(255, 106, 62, 0.06), transparent 70%),
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+      background-attachment: fixed;
+      color: var(--text);
+      line-height: 1.55;
+      overflow-x: hidden;
+    }
+
+    /* Screen-reader & skip link */
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .skip-link {
+      position: fixed;
+      top: -100px;
+      left: 16px;
+      z-index: 200;
+      padding: 10px 16px;
+      background: var(--accent);
+      color: #0b0e12;
+      font-weight: 700;
+      text-decoration: none;
+      border-radius: 4px;
+      transition: top 0.15s ease;
+    }
+    .skip-link:focus {
+      top: 16px;
+    }
+
+    /* ============================================================
+       SLIM TOP NAVIGATION
+       ============================================================ */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      height: var(--nav-h);
+      background: rgba(6, 8, 11, 0.86);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(154, 170, 189, 0.16);
+    }
+
+    .nav {
+      max-width: var(--max-w);
+      height: 100%;
+      margin: 0 auto;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      color: var(--steel-bright);
+      text-decoration: none;
+      font-family: var(--font-display);
+      font-size: 1.38rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      line-height: 1;
+    }
+    .brand__mark {
+      width: 30px;
+      height: 30px;
+      color: var(--steel-bright);
+      flex-shrink: 0;
+    }
+    .brand__accent {
+      stroke: var(--accent);
+    }
+    .brand__sub {
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .nav__right {
+      display: flex;
+      align-items: center;
+      gap: 26px;
+    }
+
+    .nav__links {
+      display: flex;
+      align-items: center;
+      gap: 26px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .nav__links a {
+      position: relative;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      padding: 6px 0;
+      transition: color 0.18s ease;
+    }
+    .nav__links a:hover,
+    .nav__links a:focus-visible {
+      color: var(--text);
+    }
+    .nav__links a.is-active {
+      color: var(--text);
+    }
+    .nav__links a.is-active::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: -2px;
+      width: 5px;
+      height: 5px;
+      transform: translateX(-50%);
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+    }
+
+    .nav-play-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 14px;
+      background: rgba(255, 106, 62, 0.1);
+      border: 1px solid rgba(255, 106, 62, 0.65);
+      color: var(--text);
+      font-family: var(--font-display);
+      font-size: 0.92rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      text-decoration: none;
+      cursor: pointer;
+      clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+      transition: background 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .nav-play-btn svg {
+      width: 11px;
+      height: 11px;
+      color: var(--accent);
+    }
+    .nav-play-btn:hover,
+    .nav-play-btn:focus-visible {
+      background: var(--accent);
+      border-color: var(--accent-hot);
+      color: #0b0e12;
+      box-shadow: 0 0 18px var(--accent-glow);
+    }
+    .nav-play-btn:hover svg,
+    .nav-play-btn:focus-visible svg {
+      color: #0b0e12;
+    }
+
+    /* ============================================================
+       HERO: 16:9 TACTICAL STEEL GAME FRAME
+       ============================================================ */
+    .hero {
+      padding: 28px 24px 12px;
+    }
+
+    .hero__stage-wrap {
+      max-width: var(--max-w);
+      margin: 0 auto;
+    }
+
+    /* Outer chamfered metallic frame */
+    .stage-frame {
+      position: relative;
+      padding: 12px;
+      background: linear-gradient(145deg, #3a4452 0%, #1c232d 42%, #2c3542 78%, #161c24 100%);
+      clip-path: polygon(
+        22px 0, calc(100% - 22px) 0,
+        100% 22px, 100% calc(100% - 22px),
+        calc(100% - 22px) 100%, 22px 100%,
+        0 calc(100% - 22px), 0 22px
+      );
+      box-shadow:
+        0 28px 70px rgba(0, 0, 0, 0.72),
+        0 0 0 1px rgba(207, 216, 225, 0.12) inset;
+    }
+
+    .stage-frame::before {
+      content: "";
+      position: absolute;
+      inset: 3px;
+      border: 1px solid rgba(207, 216, 225, 0.18);
+      clip-path: polygon(
+        20px 0, calc(100% - 20px) 0,
+        100% 20px, 100% calc(100% - 20px),
+        calc(100% - 20px) 100%, 20px 100%,
+        0 calc(100% - 20px), 0 20px
+      );
+      pointer-events: none;
+    }
+
+    /* Diagonal industrial hash accents on frame edges */
+    .stage-frame__vents {
+      position: absolute;
+      left: 18%;
+      right: 18%;
+      height: 5px;
+      display: flex;
+      justify-content: space-between;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .stage-frame__vents--top { top: 4px; }
+    .stage-frame__vents--bottom { bottom: 4px; }
+    .stage-frame__vent {
+      width: 68px;
+      height: 100%;
+      background: repeating-linear-gradient(
+        -55deg,
+        rgba(6, 8, 11, 0.85) 0 4px,
+        rgba(120, 134, 152, 0.25) 4px 7px
+      );
+      border-radius: 1px;
+    }
+
+    .stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      max-height: calc(100vh - var(--nav-h) - 68px);
+      margin: 0 auto;
+      background: #070a0f;
+      overflow: hidden;
+      clip-path: polygon(
+        14px 0, calc(100% - 14px) 0,
+        100% 14px, 100% calc(100% - 14px),
+        calc(100% - 14px) 100%, 14px 100%,
+        0 calc(100% - 14px), 0 14px
+      );
+      border: 1px solid rgba(207, 216, 225, 0.14);
+    }
+
+    .stage__screen {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: #05070a;
+    }
+
+    /* HUD corner brackets inside screen */
+    .stage__hud-corner {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      z-index: 4;
+      pointer-events: none;
+      border-color: rgba(207, 216, 225, 0.35);
+      border-style: solid;
+    }
+    .stage__hud-corner--tl { top: 14px; left: 14px; border-width: 2px 0 0 2px; }
+    .stage__hud-corner--tr { top: 14px; right: 14px; border-width: 2px 2px 0 0; }
+    .stage__hud-corner--bl { bottom: 14px; left: 14px; border-width: 0 0 2px 2px; }
+    .stage__hud-corner--br { bottom: 14px; right: 14px; border-width: 0 2px 2px 0; }
+
+    .stage__status {
+      position: absolute;
+      top: 18px;
+      left: 46px;
+      z-index: 5;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-display);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(207, 216, 225, 0.72);
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+      pointer-events: none;
+    }
+    .stage__status-slash {
+      width: 10px;
+      height: 2px;
+      background: var(--accent);
+      transform: rotate(-35deg);
+    }
+
+    /* Hero overlay */
+    .hero-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: clamp(18px, 4.2%, 44px);
+      background: #06080b;
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+
+    .hero-overlay::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(to bottom, rgba(6, 8, 11, 0.42) 0%, transparent 24%, transparent 62%, rgba(6, 8, 11, 0.78) 100%),
+        radial-gradient(ellipse 90% 85% at 50% 50%, transparent 55%, rgba(6, 8, 11, 0.65) 100%);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .hero-overlay__art {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      display: block;
+      z-index: 0;
+    }
+
+    .hero-overlay__cta {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .play-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      min-width: clamp(180px, 22vw, 240px);
+      padding: 13px 34px;
+      border: 1.5px solid #ff9a76;
+      background: linear-gradient(180deg, #ff7a4d 0%, #e44d24 100%);
+      color: #fff;
+      font-family: var(--font-display);
+      font-size: clamp(1.35rem, 2.2vw, 1.85rem);
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      cursor: pointer;
+      clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px);
+      box-shadow:
+        0 0 28px rgba(255, 106, 62, 0.55),
+        0 10px 26px rgba(0, 0, 0, 0.65);
+      transition: transform 0.16s ease, box-shadow 0.18s ease, filter 0.18s ease;
+    }
+    .play-btn__icon {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+    .play-btn:hover,
+    .play-btn:focus-visible {
+      transform: translateY(-2px) scale(1.02);
+      filter: brightness(1.08);
+      box-shadow:
+        0 0 38px rgba(255, 106, 62, 0.8),
+        0 14px 32px rgba(0, 0, 0, 0.72);
+    }
+    .play-btn:active {
+      transform: translateY(0) scale(0.99);
+    }
+
+    .play-meta {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(238, 242, 246, 0.78);
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
+    }
+
+    /* Loading overlay */
+    .stage-loader {
+      position: absolute;
+      inset: 0;
+      z-index: 6;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 24px;
+      background: rgba(6, 8, 11, 0.94);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.3s ease, visibility 0.3s ease;
+    }
+    .stage-loader__label {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--steel-bright);
+    }
+    .stage-loader__track {
+      width: min(360px, 78%);
+      height: 6px;
+      background: rgba(207, 216, 225, 0.12);
+      border: 1px solid rgba(207, 216, 225, 0.22);
+      overflow: hidden;
+    }
+    .stage-loader__bar {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), #ff9e78);
+      box-shadow: 0 0 12px var(--accent);
+      transition: width 1.6s cubic-bezier(0.22, 0.61, 0.36, 1);
+    }
+
+    /* Live game mount slot */
+    .game-mount {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #06080b;
+    }
+    .game-mount iframe,
+    .game-mount canvas {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+    .game-placeholder {
+      text-align: center;
+      padding: 28px;
+      max-width: 440px;
+    }
+    .game-placeholder__title {
+      margin: 0 0 8px;
+      font-family: var(--font-display);
+      font-size: 1.65rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--steel-bright);
+    }
+    .game-placeholder__text {
+      margin: 0 0 18px;
+      font-size: 0.92rem;
+      color: var(--text-muted);
+    }
+
+    /* State transitions */
+    .stage[data-state="loading"] .hero-overlay,
+    .stage[data-state="playing"] .hero-overlay {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .stage[data-state="loading"] .stage-loader {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    .stage[data-state="loading"] .stage-loader__bar {
+      width: 100%;
+    }
+    .stage[data-state="playing"] .stage__status {
+      color: rgba(255, 135, 94, 0.92);
+    }
+
+    /* ============================================================
+       BELOW THE FOLD SECTIONS
+       ============================================================ */
+    .below {
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 56px 24px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 64px;
+    }
+
+    .section__head {
+      margin-bottom: 24px;
+    }
+
+    .kicker {
+      margin: 0 0 6px;
+      font-family: var(--font-display);
+      font-size: 0.86rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .section__title {
+      margin: 0 0 10px;
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 4vw, 2.85rem);
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      line-height: 1.02;
+      text-transform: uppercase;
+      color: var(--text);
+    }
+
+    .section__lead {
+      margin: 0;
+      max-width: 660px;
+      font-size: 0.98rem;
+      color: #c2ccd8;
+    }
+
+    /* Reusable chamfered steel panel border */
+    .chamfer-card {
+      position: relative;
+      background: linear-gradient(180deg, rgba(22, 29, 39, 0.94) 0%, rgba(12, 17, 24, 0.96) 100%);
+      padding: 1px;
+      clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px), 0 14px);
+    }
+    .chamfer-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(207, 216, 225, 0.42), rgba(75, 89, 107, 0.22) 45%, rgba(207, 216, 225, 0.28));
+      z-index: 0;
+    }
+    .chamfer-card__inner {
+      position: relative;
+      z-index: 1;
+      height: 100%;
+      background: linear-gradient(180deg, #121821 0%, #0b0f16 100%);
+      clip-path: polygon(13px 0, calc(100% - 13px) 0, 100% 13px, 100% calc(100% - 13px), calc(100% - 13px) 100%, 13px 100%, 0 calc(100% - 13px), 0 13px);
+    }
+
+    /* ---------- UPDATE 01 TEASER ---------- */
+    .teaser {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .teaser__banner-inner {
+      position: relative;
+      overflow: hidden;
+      padding: 34px 36px;
+      display: flex;
+      align-items: center;
+      min-height: 168px;
+    }
+
+    /* Subtle atmospheric underground tunnel illustration (pure inline SVG) */
+    .teaser__tunnel-bg {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 56%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.9;
+      pointer-events: none;
+      mask-image: linear-gradient(to left, rgba(0, 0, 0, 1) 48%, rgba(0, 0, 0, 0) 100%);
+      -webkit-mask-image: linear-gradient(to left, rgba(0, 0, 0, 1) 48%, rgba(0, 0, 0, 0) 100%);
+    }
+
+    .teaser__content {
+      position: relative;
+      z-index: 2;
+      max-width: 520px;
+    }
+
+    .teaser__badge {
+      margin: 0 0 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-family: var(--font-display);
+      font-size: 1.55rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text);
+      line-height: 1.05;
+    }
+
+    .teaser__pulse {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+      animation: pulse 2s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    .teaser__count {
+      color: var(--text);
+    }
+
+    .teaser__desc {
+      margin: 0;
+      font-size: 0.92rem;
+      color: #c2ccd8;
+      line-height: 1.55;
+    }
+
+    /* Feature cards 2x2 grid */
+    .teaser__features {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .feature__inner {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 18px 20px;
+      transition: background 0.2s ease;
+    }
+    .feature:hover .feature__inner {
+      background: linear-gradient(180deg, #171f2b 0%, #0e141d 100%);
+    }
+
+    .feature__icon {
+      width: 48px;
+      height: 48px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      border: 1.5px solid rgba(255, 106, 62, 0.72);
+      border-radius: 6px;
+      background: rgba(255, 106, 62, 0.08);
+      color: var(--accent);
+      box-shadow: inset 0 0 12px rgba(255, 106, 62, 0.14);
+    }
+    .feature__icon svg {
+      width: 24px;
+      height: 24px;
+    }
+
+    .feature__name {
+      margin: 0 0 3px;
+      font-family: var(--font-display);
+      font-size: 1.18rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text);
+      line-height: 1.1;
+    }
+    .feature__desc {
+      margin: 0;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    /* ---------- ABOUT PANEL ---------- */
+    .about-card__inner {
+      position: relative;
+      overflow: hidden;
+      padding: 34px 36px;
+    }
+    .about-card__watermark {
+      position: absolute;
+      right: 32px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 140px;
+      height: 140px;
+      opacity: 0.09;
+      color: var(--steel-bright);
+      pointer-events: none;
+    }
+    .about__text {
+      position: relative;
+      z-index: 2;
+      margin: 0;
+      max-width: 740px;
+      font-size: 0.96rem;
+      color: #c8d2de;
+      line-height: 1.65;
+    }
+
+    /* ---------- FEEDBACK / SUPPORT BANNER ---------- */
+    .feedback-card {
+      position: relative;
+      padding: 1.5px;
+      clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 16px, 100% calc(100% - 16px), calc(100% - 16px) 100%, 16px 100%, 0 calc(100% - 16px), 0 16px);
+      background: linear-gradient(135deg, rgba(255, 118, 72, 0.95), rgba(255, 106, 62, 0.35) 50%, rgba(255, 118, 72, 0.85));
+      box-shadow: 0 0 36px rgba(255, 106, 62, 0.22);
+    }
+
+    .feedback-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 30px 34px;
+      background:
+        radial-gradient(ellipse 60% 120% at 15% 50%, rgba(255, 106, 62, 0.2), transparent 70%),
+        linear-gradient(180deg, #1b1414 0%, #0d0f14 100%);
+      clip-path: polygon(15px 0, calc(100% - 15px) 0, 100% 15px, 100% calc(100% - 15px), calc(100% - 15px) 100%, 15px 100%, 0 calc(100% - 15px), 0 15px);
+    }
+
+    .feedback-banner__title {
+      margin: 0 0 6px;
+      font-family: var(--font-display);
+      font-size: clamp(1.6rem, 3vw, 2.05rem);
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: var(--text);
+      line-height: 1.05;
+    }
+
+    .feedback-banner__lead {
+      margin: 0;
+      font-size: 0.93rem;
+      color: #c2ccd8;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 12px 22px;
+      font-family: var(--font-ui);
+      font-size: 0.9rem;
+      font-weight: 600;
+      border-radius: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.15s ease, box-shadow 0.18s ease, filter 0.18s ease;
+    }
+    .btn svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+    .btn--steel {
+      background: linear-gradient(180deg, #eef2f6 0%, #c6d0db 100%);
+      color: #0f151d;
+      border: 1px solid #ffffff;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+    }
+    .btn--steel:hover,
+    .btn--steel:focus-visible {
+      transform: translateY(-1px);
+      filter: brightness(1.05);
+      box-shadow: 0 8px 22px rgba(255, 106, 62, 0.25);
+    }
+
+    .btn--ghost {
+      background: transparent;
+      color: var(--steel-bright);
+      border: 1px solid var(--steel-dim);
+    }
+    .btn--ghost:hover,
+    .btn--ghost:focus-visible {
+      border-color: var(--steel);
+      color: #fff;
+    }
+
+    /* ============================================================
+       MINIMAL FOOTER
+       ============================================================ */
+    .footer {
+      border-top: 1px solid rgba(154, 170, 189, 0.14);
+      padding: 26px 24px 32px;
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+    .footer p {
+      margin: 0;
+    }
+
+    /* ============================================================
+       FEEDBACK MODAL
+       ============================================================ */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 300;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: rgba(4, 6, 9, 0.82);
+      backdrop-filter: blur(6px);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.2s ease, visibility 0.2s ease;
+    }
+    .modal-backdrop.is-open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .modal {
+      width: min(500px, 100%);
+      background: #0f151e;
+      border: 1px solid rgba(207, 216, 225, 0.28);
+      clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px), 0 14px);
+      padding: 26px 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78);
+    }
+    .modal__head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .modal__title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 1.65rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .modal__close {
+      background: transparent;
+      border: 1px solid var(--steel-dim);
+      color: var(--steel-bright);
+      width: 34px;
+      height: 34px;
+      border-radius: 4px;
+      font-size: 1.25rem;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .modal__close:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+    .field label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--steel-bright);
+    }
+    .field select,
+    .field input,
+    .field textarea {
+      width: 100%;
+      padding: 10px 12px;
+      background: #080c12;
+      border: 1px solid #2c3746;
+      border-radius: 4px;
+      color: var(--text);
+      font-family: var(--font-ui);
+      font-size: 0.92rem;
+    }
+    .field textarea {
+      min-height: 108px;
+      resize: vertical;
+    }
+    .field select:focus,
+    .field input:focus,
+    .field textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(255, 106, 62, 0.2);
+    }
+
+    .modal__actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    /* ============================================================
+       RESPONSIVE
+       ============================================================ */
+    @media (max-width: 780px) {
+      .nav {
+        padding: 0 16px;
+      }
+      .nav__right {
+        gap: 14px;
+      }
+      .nav__links {
+        gap: 14px;
+      }
+      .nav-play-btn {
+        display: none;
+      }
+      .hero {
+        padding: 18px 14px 8px;
+      }
+      .stage-frame {
+        padding: 7px;
+      }
+      .stage-frame__vents {
+        display: none;
+      }
+      .stage__status {
+        top: 12px;
+        left: 16px;
+        font-size: 0.68rem;
+      }
+      .stage__hud-corner {
+        display: none;
+      }
+      .below {
+        padding: 40px 16px 52px;
+        gap: 48px;
+      }
+      .teaser__banner-inner,
+      .about-card__inner {
+        padding: 24px 22px;
+      }
+      .teaser__tunnel-bg {
+        width: 100%;
+        opacity: 0.28;
+      }
+      .teaser__features {
+        grid-template-columns: 1fr;
+      }
+      .about-card__watermark {
+        display: none;
+      }
+      .feedback-banner {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 24px 22px;
+      }
+      .btn--steel {
+        width: 100%;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .teaser__pulse { animation: none; }
+      .hero-overlay,
+      .stage-loader,
+      .stage-loader__bar,
+      .play-btn { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Keyboard users can jump straight past the header to the game frame. -->
+  <a class="skip-link" href="#stage">Skip to game</a>
+
+  <!-- ============================================================
+       SLIM TOP NAVIGATION
+       ============================================================ -->
+  <header class="site-header">
+    <nav class="nav" aria-label="Primary">
+      <a class="brand" href="#top" aria-label="PDX ByteWorks — home">
+        <svg class="brand__mark" viewBox="0 0 28 28" aria-hidden="true" focusable="false">
+          <path d="M14 1.8 24.6 7.9v12.2L14 26.2 3.4 20.1V7.9Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path>
+          <path class="brand__accent" d="M10.4 19.4V8.6h4.4a3.5 3.5 0 0 1 0 7h-4.4" fill="none" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="round"></path>
+        </svg>
+        <span class="brand__text">PDX <span class="brand__sub">ByteWorks</span></span>
+      </a>
+
+      <div class="nav__right">
+        <ul class="nav__links" role="list">
+          <!-- TODO: Replace "#" with the live PDX ByteWorks shop URL. -->
+          <li><a href="#" data-placeholder="shop">Shop</a></li>
+          <!-- TODO: Replace "#" with the live OmniVault URL. -->
+          <li><a href="#" data-placeholder="omnivault">OmniVault</a></li>
+          <li><a href="#about" class="is-active">About</a></li>
+        </ul>
+
+        <button class="nav-play-btn" id="navPlayBtn" type="button">
+          <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+            <path d="M4 2.2v11.6L14 8Z" fill="currentColor"></path>
+          </svg>
+          <span>Play Game</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <main id="top">
+
+    <!-- ============================================================
+         HERO: 16:9 TACTICAL GAME FRAME
+         Fits inside one viewport on load.
+         ============================================================ -->
+    <section class="hero" aria-label="Zombie Hunter PDX game">
+      <div class="hero__stage-wrap">
+        <div class="stage-frame">
+          <div class="stage-frame__vents stage-frame__vents--top" aria-hidden="true">
+            <span class="stage-frame__vent"></span>
+            <span class="stage-frame__vent"></span>
+          </div>
+          <div class="stage-frame__vents stage-frame__vents--bottom" aria-hidden="true">
+            <span class="stage-frame__vent"></span>
+            <span class="stage-frame__vent"></span>
+          </div>
+
+          <!-- 16:9 GAME CONTAINER: data-state: "ready" -> "loading" -> "playing" -->
+          <div class="stage" id="stage" data-state="ready">
+            <div class="stage__screen" id="screen">
+              <span class="stage__hud-corner stage__hud-corner--tl" aria-hidden="true"></span>
+              <span class="stage__hud-corner stage__hud-corner--tr" aria-hidden="true"></span>
+              <span class="stage__hud-corner stage__hud-corner--bl" aria-hidden="true"></span>
+              <span class="stage__hud-corner stage__hud-corner--br" aria-hidden="true"></span>
+
+              <div class="stage__status" id="stageStatus" aria-hidden="true">
+                <span class="stage__status-slash"></span>
+                <span id="stageStatusText">Stage 01 // Ready to Play</span>
+              </div>
+
+              <!-- 1) CLICK-TO-PLAY HERO OVERLAY -->
+              <div class="hero-overlay" id="heroOverlay">
+                <!--
+                  HERO KEY ART: animated logo, landingLOGO.gif (16:9).
+                  Keep landingLOGO.gif in the same folder as this HTML file.
+                  The script fetches it, strips the NETSCAPE2.0 / ANIMEXTS1.0
+                  loop block, and displays the Blob URL so it plays once.
+                -->
+                <img
+                  class="hero-overlay__art"
+                  id="heroArt"
+                  data-src="landingLOGO.gif"
+                  alt="PDX ByteWorks presents Zombie Hunter PDX"
+                  decoding="async"
+                >
+
+                <!-- Heading stays for screen readers and SEO. -->
+                <h1 class="sr-only">Zombie Hunter PDX</h1>
+
+                <div class="hero-overlay__cta">
+                  <button class="play-btn" id="playBtn" type="button">
+                    <svg class="play-btn__icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+                      <path d="M4 2.2v11.6L14 8Z" fill="currentColor"></path>
+                    </svg>
+                    <span>Play</span>
+                  </button>
+                  <p class="play-meta">Click to load • 16:9 HTML5 build</p>
+                </div>
+              </div>
+
+              <!-- 2) LOADING BAR (shown for about 1.7 seconds) -->
+              <div class="stage-loader" id="stageLoader" aria-hidden="true">
+                <p class="stage-loader__label">Loading Zombie Hunter PDX…</p>
+                <div class="stage-loader__track">
+                  <div class="stage-loader__bar" id="loaderBar"></div>
+                </div>
+              </div>
+
+              <!-- ============================================================
+                   3) LIVE GAME BUILD SLOT
+                   Replace .game-placeholder inside #gameMount with:
+
+                   OPTION A — embedded iframe build:
+                   <iframe src="game/index.html" title="Zombie Hunter PDX"
+                           allow="autoplay; fullscreen; gamepad" allowfullscreen></iframe>
+
+                   OPTION B — HTML5 canvas build:
+                   <canvas id="gameCanvas" width="1280" height="720"
+                           aria-label="Zombie Hunter PDX game canvas"></canvas>
+                   ============================================================ -->
+              <div class="game-mount" id="gameMount">
+                <div class="game-placeholder" id="gamePlaceholder">
+                  <p class="game-placeholder__title">Game Slot Ready</p>
+                  <p class="game-placeholder__text">
+                    Drop your HTML5 <code>&lt;iframe&gt;</code> or <code>&lt;canvas&gt;</code> build inside <code>#gameMount</code> to launch Zombie Hunter PDX right here.
+                  </p>
+                  <button class="btn btn--ghost" id="resetStageBtn" type="button">Back to Title</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         BELOW THE FOLD
+         ============================================================ -->
+    <div class="below">
+
+      <!-- ---------- UPDATE 01 TEASER: COMING SOON ---------- -->
+      <section class="section" id="coming-soon" aria-labelledby="comingSoonTitle">
+        <header class="section__head">
+          <p class="kicker">Update 01 • In Development</p>
+          <h2 class="section__title" id="comingSoonTitle">Into the Shanghai Tunnels</h2>
+          <p class="section__lead">
+            The first major update is already underway. It takes the Survivors
+            beneath the city, down into the old tunnels that run under Portland.
+          </p>
+        </header>
+
+        <div class="teaser">
+          <!-- Featured callout: the headline feature of Update 01. -->
+          <article class="chamfer-card">
+            <div class="chamfer-card__inner teaser__banner-inner">
+              <!-- Atmospheric inline SVG underground tunnel background -->
+              <svg class="teaser__tunnel-bg" viewBox="0 0 640 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <defs>
+                  <radialGradient id="tunnelGlow" cx="62%" cy="48%" r="48%">
+                    <stop offset="0%" stop-color="#ffb85c" stop-opacity="0.72"/>
+                    <stop offset="35%" stop-color="#8b4d22" stop-opacity="0.45"/>
+                    <stop offset="100%" stop-color="#0b0f16" stop-opacity="0"/>
+                  </radialGradient>
+                  <linearGradient id="waterGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#2c3538" stop-opacity="0.5"/>
+                    <stop offset="100%" stop-color="#090d12" stop-opacity="0.98"/>
+                  </linearGradient>
+                </defs>
+                <rect width="640" height="240" fill="#0d1014"/>
+                <ellipse cx="400" cy="118" rx="220" ry="130" fill="url(#tunnelGlow)"/>
+                <!-- Brick archways -->
+                <path d="M180 240V92c0-72 60-115 210-115s210 43 210 115v148" fill="none" stroke="#3a332e" stroke-width="28"/>
+                <path d="M235 240V104c0-54 44-86 155-86s155 32 155 86v136" fill="none" stroke="#2c2622" stroke-width="20"/>
+                <path d="M292 240V116c0-38 30-60 98-60s98 22 98 60v124" fill="none" stroke="#1f1b18" stroke-width="14"/>
+                <!-- Grate bars inside distant arch -->
+                <g stroke="#141312" stroke-width="5">
+                  <line x1="345" y1="78" x2="345" y2="195"/>
+                  <line x1="375" y1="72" x2="375" y2="195"/>
+                  <line x1="405" y1="72" x2="405" y2="195"/>
+                  <line x1="435" y1="78" x2="435" y2="195"/>
+                  <line x1="315" y1="120" x2="465" y2="120"/>
+                  <line x1="315" y1="158" x2="465" y2="158"/>
+                </g>
+                <!-- Service pipe -->
+                <path d="M120 198 L270 156 L300 156 L300 240" fill="none" stroke="#2d353e" stroke-width="12" stroke-linecap="round"/>
+                <path d="M560 220 L495 162 L465 162" fill="none" stroke="#2d3536" stroke-width="10" stroke-linecap="round"/>
+                <!-- Flooded floor reflection -->
+                <rect x="0" y="182" width="640" height="58" fill="url(#waterGrad)"/>
+                <ellipse cx="400" cy="196" rx="95" ry="10" fill="#ff9f4d" opacity="0.22"/>
+              </svg>
+
+              <div class="teaser__content">
+                <h3 class="teaser__badge">
+                  <span class="teaser__pulse" aria-hidden="true"></span>
+                  <span>Coming Soon • <span class="teaser__count">8</span> New Levels</span>
+                </h3>
+                <p class="teaser__desc">
+                  Set in the Shanghai Tunnels area of the Portland metro underground.
+                  Brick passages, flooded cellars and old service routes turn every
+                  step into a fight in the dark.
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <!-- Supporting improvements: compact steel-bordered cards. -->
+          <ul class="teaser__features" role="list" aria-label="More Update 01 improvements">
+            <li class="chamfer-card feature">
+              <div class="chamfer-card__inner feature__inner">
+                <span class="feature__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 8h8M3 12h12M3 16h6"></path><path d="m16 7 4 5-4 5"></path>
+                  </svg>
+                </span>
+                <div>
+                  <h3 class="feature__name">Improved Animations</h3>
+                  <p class="feature__desc">Smoother movement and more weight behind every hit.</p>
+                </div>
+              </div>
+            </li>
+
+            <li class="chamfer-card feature">
+              <div class="chamfer-card__inner feature__inner">
+                <span class="feature__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="7"></circle>
+                    <circle cx="12" cy="12" r="2.2"></circle>
+                    <path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path>
+                  </svg>
+                </span>
+                <div>
+                  <h3 class="feature__name">Improved Mechanics</h3>
+                  <p class="feature__desc">Tighter controls and cleaner combat rules across every level.</p>
+                </div>
+              </div>
+            </li>
+
+            <li class="chamfer-card feature">
+              <div class="chamfer-card__inner feature__inner">
+                <span class="feature__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 20l6-2 9-9-4-4-9 9-2 6Z"></path><path d="m14 6 4 4"></path>
+                  </svg>
+                </span>
+                <div>
+                  <h3 class="feature__name">New Melee Mechanics</h3>
+                  <p class="feature__desc">Close the gap and finish the fight up close.</p>
+                </div>
+              </div>
+            </li>
+
+            <li class="chamfer-card feature">
+              <div class="chamfer-card__inner feature__inner">
+                <span class="feature__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m12 3 2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2Z"></path>
+                  </svg>
+                </span>
+                <div>
+                  <h3 class="feature__name">Improved Graphical Fidelity</h3>
+                  <p class="feature__desc">Richer lighting, sharper textures and more detail in the dark.</p>
+                </div>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ---------- ABOUT PDX BYTEWORKS ---------- -->
+      <section class="section section--about" id="about" aria-labelledby="aboutTitle">
+        <div class="chamfer-card">
+          <div class="chamfer-card__inner about-card__inner">
+            <header class="section__head" style="margin-bottom: 14px;">
+              <p class="kicker">About Us</p>
+              <h2 class="section__title" id="aboutTitle" style="font-size: clamp(1.75rem, 3.2vw, 2.25rem);">About PDX ByteWorks</h2>
+            </header>
+
+            <p class="about__text">
+              PDX ByteWorks LLC is an independent software and game development studio
+              based in Portland, Oregon. Founded by Nate and Ara Effler, we build
+              practical, user-first tools for GooglebookOS and ChromeOS—like OmniVault—alongside
+              fast-paced indie games like Zombie Hunter PDX. No bloat, just sharp
+              software made in Bridgetown.
+            </p>
+
+            <!-- Subtle brand watermark -->
+            <svg class="about-card__watermark" viewBox="0 0 28 28" aria-hidden="true">
+              <path d="M14 1.8 24.6 7.9v12.2L14 26.2 3.4 20.1V7.9Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"></path>
+              <path d="M14 4.8 22 9.4v9.2L14 23.2 6 18.6V9.4Z" fill="none" stroke="currentColor" stroke-width="0.9" stroke-linejoin="round"></path>
+              <path d="M10.4 19.4V8.6h4.4a3.5 3.5 0 0 1 0 7h-4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="round"></path>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- FEEDBACK ---------- -->
+      <section class="section section--feedback" aria-labelledby="feedbackBannerTitle">
+        <div class="feedback-card">
+          <div class="feedback-banner">
+            <div class="feedback-banner__text">
+              <p class="kicker">Support</p>
+              <h2 class="feedback-banner__title" id="feedbackBannerTitle">Found a bug? Have an idea?</h2>
+              <p class="feedback-banner__lead">
+                Tell the PDX ByteWorks team what broke, what felt off, or what you
+                want to see in the next level.
+              </p>
+            </div>
+            <button class="btn btn--steel" id="feedbackBtn" type="button">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M2.5 3.5h11v8h-6l-3 2.5v-2.5h-2Z"></path>
+                <path d="M5.2 6.6h5.6M5.2 8.8h3.6"></path>
+              </svg>
+              Report a Bug / Feedback
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ============================================================
+       MINIMAL FOOTER
+       ============================================================ -->
+  <footer class="footer">
+    <p>© 2026 PDX ByteWorks. All rights reserved.</p>
+  </footer>
+
+  <!-- ============================================================
+       FEEDBACK MODAL (no backend: opens visitor's email client)
+       ============================================================ -->
+  <div class="modal-backdrop" id="feedbackModal" role="dialog" aria-modal="true" aria-labelledby="feedbackModalTitle" hidden>
+    <div class="modal">
+      <div class="modal__head">
+        <h2 class="modal__title" id="feedbackModalTitle">Report a Bug / Feedback</h2>
+        <button class="modal__close" id="modalCloseBtn" type="button" aria-label="Close modal">&times;</button>
+      </div>
+      <form id="feedbackForm">
+        <div class="field">
+          <label for="fbType">Category</label>
+          <select id="fbType" name="type">
+            <option value="Bug Report">Bug Report</option>
+            <option value="Gameplay Idea">Gameplay Idea</option>
+            <option value="General Feedback">General Feedback</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="fbSummary">Summary</label>
+          <input id="fbSummary" name="summary" type="text" placeholder="Short description of the issue or idea" required>
+        </div>
+        <div class="field">
+          <label for="fbDetails">Details</label>
+          <textarea id="fbDetails" name="details" placeholder="What happened, which level, and how to reproduce it..." required></textarea>
+        </div>
+        <div class="modal__actions">
+          <button class="btn btn--ghost" id="modalCancelBtn" type="button">Cancel</button>
+          <button class="btn btn--steel" type="submit">Send Report</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Screen-reader announcements for game state changes. -->
+  <p class="sr-only" id="liveRegion" aria-live="polite"></p>
+
+  <script>
+    (() => {
+      const stage = document.getElementById('stage');
+      const stageStatusText = document.getElementById('stageStatusText');
+      const playBtn = document.getElementById('playBtn');
+      const navPlayBtn = document.getElementById('navPlayBtn');
+      const resetStageBtn = document.getElementById('resetStageBtn');
+      const gameMount = document.getElementById('gameMount');
+      const gamePlaceholder = document.getElementById('gamePlaceholder');
+      const liveRegion = document.getElementById('liveRegion');
+
+      // Strip the GIF's NETSCAPE2.0 / ANIMEXTS1.0 loop block so it plays once and stops.
+      async function loadPlayOnceGif(imgEl) {
+        const url = imgEl.dataset.src;
+        if (!url) return;
+
+        try {
+          const res = await fetch(url);
+          if (!res.ok) throw new Error('Failed to fetch GIF');
+          const bytes = new Uint8Array(await res.arrayBuffer());
+
+          // Look for: 0x21 0xFF 0x0B + "NETSCAPE2.0" or "ANIMEXTS1.0" + 0x03 0x01 <lo> <hi> 0x00 (19 bytes)
+          const isSig = (offset, sig) =>
+            sig.split('').every((ch, idx) => bytes[offset + idx] === ch.charCodeAt(0));
+
+          let stripStart = -1;
+          for (let i = 0; i < bytes.length - 19; i++) {
+            if (
+              bytes[i] === 0x21 &&
+              bytes[i + 1] === 0xFF &&
+              bytes[i + 2] === 0x0B &&
+              (isSig(i + 3, 'NETSCAPE2.0') || isSig(i + 3, 'ANIMEXTS1.0')) &&
+              bytes[i + 14] === 0x03 &&
+              bytes[i + 15] === 0x01 &&
+              bytes[i + 18] === 0x00
+            ) {
+              stripStart = i;
+              break;
+            }
+          }
+
+          let finalBytes = bytes;
+          if (stripStart !== -1) {
+            finalBytes = new Uint8Array(bytes.length - 19);
+            finalBytes.set(bytes.subarray(0, stripStart), 0);
+            finalBytes.set(bytes.subarray(stripStart + 19), stripStart);
+          }
+
+          const blob = new Blob([finalBytes], { type: 'image/gif' });
+          const blobUrl = URL.createObjectURL(blob);
+          imgEl.src = blobUrl;
+        } catch (err) {
+          // Fallback (e.g., if opened directly via file:// where fetch is blocked)
+          imgEl.src = url;
+        }
+      }
+
+      const heroArt = document.getElementById('heroArt');
+      if (heroArt) {
+        loadPlayOnceGif(heroArt);
+      }
+
+      // Remove placeholder automatically if an iframe or canvas is mounted.
+      if (gameMount && gamePlaceholder && gameMount.querySelector('iframe, canvas')) {
+        gamePlaceholder.remove();
+      }
+
+      function announce(msg) {
+        if (liveRegion) liveRegion.textContent = msg;
+      }
+
+      function launchGame() {
+        if (stage.dataset.state !== 'ready') return;
+        stage.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        stage.dataset.state = 'loading';
+        stageStatusText.textContent = 'Stage 01 // Loading Build';
+        announce('Loading Zombie Hunter PDX');
+
+        window.setTimeout(() => {
+          stage.dataset.state = 'playing';
+          stageStatusText.textContent = 'Stage 01 // Live Session';
+          announce('Zombie Hunter PDX is ready');
+        }, 1700);
+      }
+
+      if (playBtn) playBtn.addEventListener('click', launchGame);
+      if (navPlayBtn) navPlayBtn.addEventListener('click', launchGame);
+
+      if (resetStageBtn) {
+        resetStageBtn.addEventListener('click', () => {
+          stage.dataset.state = 'ready';
+          stageStatusText.textContent = 'Stage 01 // Ready to Play';
+          announce('Returned to title screen');
+        });
+      }
+
+      // Placeholder nav links feedback
+      document.querySelectorAll('[data-placeholder]').forEach((link) => {
+        link.addEventListener('click', (e) => {
+          if (link.getAttribute('href') === '#') {
+            e.preventDefault();
+            announce(`${link.textContent.trim()} link coming soon.`);
+          }
+        });
+      });
+
+      // Feedback modal
+      const feedbackBtn = document.getElementById('feedbackBtn');
+      const feedbackModal = document.getElementById('feedbackModal');
+      const modalCloseBtn = document.getElementById('modalCloseBtn');
+      const modalCancelBtn = document.getElementById('modalCancelBtn');
+      const feedbackForm = document.getElementById('feedbackForm');
+
+      function openModal() {
+        feedbackModal.hidden = false;
+        requestAnimationFrame(() => feedbackModal.classList.add('is-open'));
+        document.getElementById('fbSummary').focus();
+      }
+
+      function closeModal() {
+        feedbackModal.classList.remove('is-open');
+        window.setTimeout(() => {
+          feedbackModal.hidden = true;
+        }, 200);
+        if (feedbackBtn) feedbackBtn.focus();
+      }
+
+      if (feedbackBtn) feedbackBtn.addEventListener('click', openModal);
+      if (modalCloseBtn) modalCloseBtn.addEventListener('click', closeModal);
+      if (modalCancelBtn) modalCancelBtn.addEventListener('click', closeModal);
+      if (feedbackModal) {
+        feedbackModal.addEventListener('click', (e) => {
+          if (e.target === feedbackModal) closeModal();
+        });
+      }
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && feedbackModal && feedbackModal.classList.contains('is-open')) {
+          closeModal();
+        }
+      });
+
+      // TODO: Replace support@pdxbyteworks.com with your live support email.
+      if (feedbackForm) {
+        feedbackForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const type = document.getElementById('fbType').value;
+          const summary = document.getElementById('fbSummary').value.trim();
+          const details = document.getElementById('fbDetails').value.trim();
+          const subject = encodeURIComponent(`[Zombie Hunter PDX] ${type}: ${summary}`);
+          const body = encodeURIComponent(`Category: ${type}\nSummary: ${summary}\n\n${details}`);
+          window.location.href = `mailto:support@pdxbyteworks.com?subject=${subject}&body=${body}`;
+          closeModal();
+          feedbackForm.reset();
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
