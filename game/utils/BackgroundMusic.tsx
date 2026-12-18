@@ -51,6 +51,33 @@ const VOLUME_TIME_CONSTANT_SEC = 0.015; // 15ms exponential filter for de-zipper
 const DEFAULT_CROSSFADE_SEC = 0.6; // 600ms equal-power crossfade for seamless loop seam
 const MAX_END_SCAN_SEC = 8.0; // Scan up to 8s of trailing audio for dead air / decay
 const MIN_SAMPLES = 128; // Minimum sample block size for Web Audio processing
+const UNLOCK_EVENTS = [
+  'pointerdown',
+  'keydown',
+  'touchstart',
+  'touchend',
+  'click',
+] as const;
+
+function isResumableAudioState(state: AudioContextState): boolean {
+  return state !== 'running' && state !== 'closed';
+}
+
+function isDocumentHidden(): boolean {
+  return typeof document !== 'undefined' && document.hidden;
+}
+
+function kickstartSilentAudio(ctx: AudioContext): void {
+  try {
+    const buf = ctx.createBuffer(1, 1, 22050);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(ctx.destination);
+    src.start(0);
+  } catch {
+    // Ignore silent buffer kickstart errors
+  }
+}
 
 /**
  * Scans all channels of an AudioBuffer to detect audio boundaries in integer sample counts,
@@ -222,6 +249,12 @@ export function createSeamlessLoopBuffer(
   };
 }
 
+function clampGain(volume: number): number {
+  return Number.isFinite(volume)
+    ? Math.max(0, Math.min(1, volume))
+    : DEFAULT_VOLUME;
+}
+
 /**
  * Standalone background music player for HTML5 games in Google Playground.
  *
@@ -244,18 +277,27 @@ export function BackgroundMusic({
   const loopResultRef = useRef<SeamlessLoopResult | null>(null);
   const unlockCleanupRef = useRef<(() => void) | null>(null);
   const fallbackAudioRef = useRef<HTMLAudioElement | null>(null);
+  const muteSuspendTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
 
   const isPlayingRef = useRef(isPlaying);
+  isPlayingRef.current = isPlaying;
   const [useFallback, setUseFallback] = useState(false);
   const useFallbackRef = useRef(false);
   const [platformMuted, setPlatformMuted] = useState(false);
 
   const effectiveMuted = isMuted || platformMuted;
+  const effectiveMutedRef = useRef(effectiveMuted);
+  effectiveMutedRef.current = effectiveMuted;
+  const sanitizedVolume = clampGain(volume);
 
-  // Sync latest playing state ref
-  useEffect(() => {
-    isPlayingRef.current = isPlaying;
-  }, [isPlaying]);
+  const clearMuteSuspendTimer = (): void => {
+    if (muteSuspendTimerRef.current !== null) {
+      clearTimeout(muteSuspendTimerRef.current);
+      muteSuspendTimerRef.current = null;
+    }
+  };
 
   // Synchronize with Playground platform mute events
   useEffect(() => {
@@ -271,11 +313,197 @@ export function BackgroundMusic({
     };
   }, []);
 
+  const reconcilePostResume = (
+    ctx: AudioContext,
+    onInvalid: () => void,
+  ): boolean => {
+    if (audioCtxRef.current !== ctx || ctx.state === 'closed') {
+      onInvalid();
+      return false;
+    }
+    if (
+      !isPlayingRef.current ||
+      effectiveMutedRef.current ||
+      isDocumentHidden()
+    ) {
+      if (ctx.state === 'running') {
+        suspendAudioContext(ctx);
+      }
+      return false;
+    }
+    return true;
+  };
+
+  const attachUnlock = (ctx: AudioContext): void => {
+    if (
+      typeof window === 'undefined' ||
+      ctx.state === 'closed' ||
+      audioCtxRef.current !== ctx
+    ) {
+      return;
+    }
+    unlockCleanupRef.current?.();
+    const cleanupUnlock = () => {
+      for (const ev of UNLOCK_EVENTS) {
+        window.removeEventListener(ev, unlock);
+      }
+      if (unlockCleanupRef.current === cleanupUnlock) {
+        unlockCleanupRef.current = null;
+      }
+    };
+    // Autoplay unlock for mobile/desktop browsers with iOS WebKit silence kickstart
+    const unlock = () => {
+      if (
+        audioCtxRef.current !== ctx ||
+        ctx.state === 'running' ||
+        ctx.state === 'closed'
+      ) {
+        cleanupUnlock();
+        return;
+      }
+      if (effectiveMutedRef.current || isDocumentHidden()) {
+        return;
+      }
+      kickstartSilentAudio(ctx);
+      void ctx
+        .resume()
+        .then(() => {
+          if (reconcilePostResume(ctx, cleanupUnlock)) {
+            if (ctx.state === 'running') {
+              cleanupUnlock();
+            }
+          }
+        })
+        .catch(() => {
+          // Autoplay policy blocks AudioContext.resume() until a user gesture.
+          if (audioCtxRef.current !== ctx || ctx.state === 'closed') {
+            cleanupUnlock();
+          }
+        });
+    };
+
+    unlockCleanupRef.current = cleanupUnlock;
+    for (const ev of UNLOCK_EVENTS) {
+      window.addEventListener(ev, unlock, {passive: true});
+    }
+  };
+
+  const attachFallbackUnlock = (audio: HTMLAudioElement): void => {
+    if (
+      typeof window === 'undefined' ||
+      !useFallbackRef.current ||
+      fallbackAudioRef.current !== audio ||
+      !isPlayingRef.current ||
+      effectiveMutedRef.current ||
+      isDocumentHidden()
+    ) {
+      return;
+    }
+    unlockCleanupRef.current?.();
+    const cleanupUnlock = () => {
+      for (const ev of UNLOCK_EVENTS) {
+        window.removeEventListener(ev, unlock);
+      }
+      if (unlockCleanupRef.current === cleanupUnlock) {
+        unlockCleanupRef.current = null;
+      }
+    };
+    const unlock = () => {
+      if (
+        fallbackAudioRef.current !== audio ||
+        !useFallbackRef.current ||
+        !audio.paused
+      ) {
+        cleanupUnlock();
+        return;
+      }
+      if (
+        !isPlayingRef.current ||
+        effectiveMutedRef.current ||
+        isDocumentHidden()
+      ) {
+        return;
+      }
+      void audio
+        .play()
+        .then(cleanupUnlock)
+        .catch(() => {
+          // Autoplay policy blocks audio.play() until a valid user gesture succeeds.
+        });
+    };
+    unlockCleanupRef.current = cleanupUnlock;
+    for (const ev of UNLOCK_EVENTS) {
+      window.addEventListener(ev, unlock, {passive: true});
+    }
+  };
+
+  const suspendAudioContext = (ctx: AudioContext): void => {
+    void ctx
+      .suspend()
+      .then(() => {
+        if (
+          audioCtxRef.current !== ctx ||
+          !isResumableAudioState(ctx.state) ||
+          effectiveMutedRef.current ||
+          isDocumentHidden()
+        ) {
+          return;
+        }
+        if (isPlayingRef.current) {
+          resumeOrAttachUnlock(ctx);
+        } else if (!unlockCleanupRef.current) {
+          attachUnlock(ctx);
+        }
+      })
+      .catch(() => {
+        // Ignore suspend() failures if the AudioContext is closing or unsupported.
+      });
+  };
+
+  const resumeOrAttachUnlock = (ctx: AudioContext): void => {
+    if (
+      audioCtxRef.current !== ctx ||
+      ctx.state === 'closed' ||
+      !isPlayingRef.current ||
+      effectiveMutedRef.current ||
+      isDocumentHidden()
+    ) {
+      return;
+    }
+    if (isResumableAudioState(ctx.state)) {
+      attachUnlock(ctx);
+    }
+    void ctx
+      .resume()
+      .then(() => {
+        if (reconcilePostResume(ctx, () => unlockCleanupRef.current?.())) {
+          if (ctx.state === 'running') {
+            unlockCleanupRef.current?.();
+          }
+        }
+      })
+      .catch(() => {
+        // Autoplay policy blocks AudioContext.resume() until a user gesture.
+        if (audioCtxRef.current !== ctx || ctx.state === 'closed') {
+          unlockCleanupRef.current?.();
+        }
+      });
+  };
+
   // Initialize AudioContext and Master Gain
   const getOrCreateContext = (): AudioContext | null => {
     if (typeof window === 'undefined') return null;
     if (audioCtxRef.current && audioCtxRef.current.state !== 'closed') {
-      return audioCtxRef.current;
+      const existing = audioCtxRef.current;
+      if (
+        !effectiveMutedRef.current &&
+        !isDocumentHidden() &&
+        isResumableAudioState(existing.state) &&
+        !unlockCleanupRef.current
+      ) {
+        attachUnlock(existing);
+      }
+      return existing;
     }
 
     const AudioContextClass =
@@ -290,48 +518,25 @@ export function BackgroundMusic({
     try {
       const ctx = new AudioContextClass();
       const masterGain = ctx.createGain();
-      const targetGain = effectiveMuted ? 0 : Math.max(0, Math.min(1, volume));
-      masterGain.gain.setValueAtTime(targetGain, ctx.currentTime);
+      const targetGain = effectiveMutedRef.current ? 0 : sanitizedVolume;
+      const now = Number.isFinite(ctx.currentTime)
+        ? Math.max(0, ctx.currentTime)
+        : 0;
+      masterGain.gain.setValueAtTime(targetGain, now);
       masterGain.connect(ctx.destination);
 
       audioCtxRef.current = ctx;
       masterGainRef.current = masterGain;
 
-      // Autoplay unlock for mobile/desktop browsers with iOS WebKit silence kickstart
-      const unlock = () => {
-        if (ctx.state === 'suspended') {
-          void ctx
-            .resume()
-            .then(() => {
-              try {
-                const buf = ctx.createBuffer(1, 1, 22050);
-                const src = ctx.createBufferSource();
-                src.buffer = buf;
-                src.connect(ctx.destination);
-                src.start(0);
-              } catch (_) {
-                // Ignore silent buffer kickstart errors
-              }
-            })
-            .catch(() => {});
-        }
-        if (ctx.state === 'running') {
-          cleanupUnlock();
-        }
-      };
-
-      const cleanupUnlock = () => {
-        window.removeEventListener('pointerdown', unlock);
-        window.removeEventListener('keydown', unlock);
-        window.removeEventListener('touchstart', unlock);
-        window.removeEventListener('click', unlock);
-      };
-
-      unlockCleanupRef.current = cleanupUnlock;
-      window.addEventListener('pointerdown', unlock, {passive: true});
-      window.addEventListener('keydown', unlock, {passive: true});
-      window.addEventListener('touchstart', unlock, {passive: true});
-      window.addEventListener('click', unlock, {passive: true});
+      const isHidden = isDocumentHidden();
+      const canUnlock = !effectiveMutedRef.current && !isHidden;
+      const shouldRun = isPlayingRef.current && canUnlock;
+      if (canUnlock && isResumableAudioState(ctx.state)) {
+        attachUnlock(ctx);
+      }
+      if (!shouldRun && ctx.state === 'running') {
+        suspendAudioContext(ctx);
+      }
 
       return ctx;
     } catch {
@@ -371,8 +576,18 @@ export function BackgroundMusic({
 
     stopWebAudioSource();
 
-    if (ctx.state === 'suspended') {
-      void ctx.resume().catch(() => {});
+    const isHidden = isDocumentHidden();
+    if (!isPlayingRef.current || effectiveMutedRef.current || isHidden) {
+      if (ctx.state === 'running') {
+        suspendAudioContext(ctx);
+      }
+      return;
+    }
+
+    if (isResumableAudioState(ctx.state)) {
+      resumeOrAttachUnlock(ctx);
+    } else if (ctx.state === 'running') {
+      unlockCleanupRef.current?.();
     }
 
     const source = ctx.createBufferSource();
@@ -383,11 +598,11 @@ export function BackgroundMusic({
 
     // 25ms initial anti-click fade-in
     const trackGain = ctx.createGain();
-    trackGain.gain.setValueAtTime(0, ctx.currentTime);
-    trackGain.gain.linearRampToValueAtTime(
-      1,
-      ctx.currentTime + DECLICK_RAMP_SEC,
-    );
+    const now = Number.isFinite(ctx.currentTime)
+      ? Math.max(0, ctx.currentTime)
+      : 0;
+    trackGain.gain.setValueAtTime(0, now);
+    trackGain.gain.linearRampToValueAtTime(1, now + DECLICK_RAMP_SEC);
 
     source.connect(trackGain);
     trackGain.connect(masterGain);
@@ -445,7 +660,11 @@ export function BackgroundMusic({
           boundaries,
           DEFAULT_CROSSFADE_SEC,
         );
-        if (isPlayingRef.current) {
+        if (
+          isPlayingRef.current &&
+          !effectiveMutedRef.current &&
+          !isDocumentHidden()
+        ) {
           startWebAudioLoop();
         }
       })
@@ -455,6 +674,14 @@ export function BackgroundMusic({
           '[BackgroundMusic] Web Audio load failed, falling back to HTML5 audio:',
           err,
         );
+        unlockCleanupRef.current?.();
+        if (audioCtxRef.current && audioCtxRef.current.state !== 'closed') {
+          void audioCtxRef.current.close().catch(() => {
+            // Ignore close() errors when tearing down Web Audio for HTML5 fallback.
+          });
+          audioCtxRef.current = null;
+          masterGainRef.current = null;
+        }
         setUseFallback(true);
         useFallbackRef.current = true;
       });
@@ -463,54 +690,100 @@ export function BackgroundMusic({
       isCancelled = true;
       abortController.abort();
       stopWebAudioSource();
+      unlockCleanupRef.current?.();
       loopResultRef.current = null;
     };
   }, [url]);
 
-  // Handle Play/Pause with true pause & resume
-  useEffect(() => {
-    if (useFallback) {
-      const audio = fallbackAudioRef.current;
-      if (!audio) return;
-      if (isPlaying) {
-        void audio.play().catch(() => {});
-      } else {
-        audio.pause();
+  const syncFallbackPlayback = (
+    playing: boolean,
+    muted: boolean,
+    hidden: boolean,
+  ): void => {
+    const audio = fallbackAudioRef.current;
+    if (!audio) return;
+    if (playing && !muted && !hidden) {
+      void audio
+        .play()
+        .then(() => unlockCleanupRef.current?.())
+        .catch(() => attachFallbackUnlock(audio));
+    } else {
+      unlockCleanupRef.current?.();
+      audio.pause();
+    }
+  };
+
+  const syncWebAudioPlayback = (
+    playing: boolean,
+    muted: boolean,
+    hidden: boolean,
+  ): void => {
+    const ctx = audioCtxRef.current;
+    if (!ctx || ctx.state === 'closed') return;
+    clearMuteSuspendTimer();
+    if (playing && !muted && !hidden) {
+      if (!sourceNodeRef.current && loopResultRef.current) {
+        startWebAudioLoop();
+      } else if (isResumableAudioState(ctx.state)) {
+        resumeOrAttachUnlock(ctx);
+      } else if (ctx.state === 'running') {
+        unlockCleanupRef.current?.();
       }
       return;
     }
-
-    const ctx = audioCtxRef.current;
-    if (!ctx) return;
-
-    if (isPlaying) {
-      if (ctx.state === 'suspended') {
-        void ctx.resume().catch(() => {});
-      }
-      if (!sourceNodeRef.current && loopResultRef.current) {
-        startWebAudioLoop();
-      }
-    } else {
-      if (ctx.state === 'running') {
-        void ctx.suspend().catch(() => {});
-      }
+    if (muted || hidden) {
+      unlockCleanupRef.current?.();
+    } else if (isResumableAudioState(ctx.state) && !unlockCleanupRef.current) {
+      attachUnlock(ctx);
     }
-  }, [isPlaying, useFallback]);
+    if (ctx.state !== 'running') return;
+    if (hidden || !playing) {
+      suspendAudioContext(ctx);
+      return;
+    }
+    muteSuspendTimerRef.current = setTimeout(
+      () => {
+        muteSuspendTimerRef.current = null;
+        if (
+          audioCtxRef.current === ctx &&
+          ctx.state === 'running' &&
+          (!isPlayingRef.current ||
+            effectiveMutedRef.current ||
+            isDocumentHidden())
+        ) {
+          suspendAudioContext(ctx);
+        }
+      },
+      Math.ceil(VOLUME_TIME_CONSTANT_SEC * 6 * 1000),
+    );
+  };
+
+  // Handle Play/Pause with true pause & resume (and suspend when hidden or muted)
+  useEffect(() => {
+    const isHidden = isDocumentHidden();
+    if (useFallback) {
+      syncFallbackPlayback(isPlaying, effectiveMuted, isHidden);
+      return;
+    }
+    syncWebAudioPlayback(isPlaying, effectiveMuted, isHidden);
+  }, [isPlaying, effectiveMuted, useFallback]);
 
   // Handle tab visibility changes (suspend on hide, resume on visible)
   useEffect(() => {
     const handleVisibility = () => {
-      const ctx = audioCtxRef.current;
-      if (!ctx || useFallback) return;
-      if (document.hidden) {
-        if (ctx.state === 'running') {
-          void ctx.suspend().catch(() => {});
-        }
-      } else if (isPlayingRef.current) {
-        if (ctx.state === 'suspended') {
-          void ctx.resume().catch(() => {});
-        }
+      if (useFallback) {
+        syncFallbackPlayback(
+          isPlayingRef.current,
+          effectiveMutedRef.current,
+          document.hidden,
+        );
+        return;
       }
+      syncWebAudioPlayback(
+        isPlayingRef.current,
+        effectiveMutedRef.current,
+        document.hidden,
+      );
     };
     document.addEventListener('visibilitychange', handleVisibility);
     return () => {
@@ -520,7 +793,7 @@ export function BackgroundMusic({
 
   // Handle Volume & Mute with de-zippering
   useEffect(() => {
-    const targetGain = effectiveMuted ? 0 : Math.max(0, Math.min(1, volume));
+    const targetGain = effectiveMuted ? 0 : sanitizedVolume;
 
     if (useFallback) {
       if (fallbackAudioRef.current) {
@@ -532,25 +805,30 @@ export function BackgroundMusic({
 
     const ctx = audioCtxRef.current;
     const masterGain = masterGainRef.current;
-    if (ctx && masterGain && ctx.state !== 'closed') {
+    if (
+      ctx &&
+      masterGain &&
+      ctx.state !== 'closed' &&
+      Number.isFinite(ctx.currentTime)
+    ) {
       masterGain.gain.setTargetAtTime(
         targetGain,
-        ctx.currentTime,
+        Math.max(0, ctx.currentTime),
         VOLUME_TIME_CONSTANT_SEC,
       );
     }
-  }, [effectiveMuted, volume, useFallback]);
+  }, [effectiveMuted, sanitizedVolume, useFallback]);
 
   // Cleanup on component unmount
   useEffect(() => {
     return () => {
+      clearMuteSuspendTimer();
       stopWebAudioSource();
-      if (unlockCleanupRef.current) {
-        unlockCleanupRef.current();
-        unlockCleanupRef.current = null;
-      }
+      unlockCleanupRef.current?.();
       if (audioCtxRef.current && audioCtxRef.current.state !== 'closed') {
-        void audioCtxRef.current.close().catch(() => {});
+        void audioCtxRef.current.close().catch(() => {
+          // Ignore close() errors during component unmount cleanup.
+        });
         audioCtxRef.current = null;
         masterGainRef.current = null;
       }
@@ -564,7 +842,8 @@ export function BackgroundMusic({
         ref={fallbackAudioRef}
         src={url}
         loop
-        autoPlay={isPlaying}
+        muted={effectiveMuted}
+        autoPlay={isPlaying && !effectiveMuted && !isDocumentHidden()}
         style={{display: 'none'}}
       />
     );

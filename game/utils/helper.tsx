@@ -361,6 +361,8 @@ class GameAudio {
   private sfxMaster: GainNode | null = null;
   private muted = false; // SFX muted
   private volume = 0.6; // master volume, 0..1
+  private uiLastPlayed: Record<string, number> = {};
+  private lastUiActionAt = 0;
 
   constructor() {
     if (typeof window !== 'undefined') {
@@ -439,8 +441,12 @@ class GameAudio {
   /** Set master volume (0..1). Affects SFX. */
   setVolume(v: number) {
     this.volume = Math.max(0, Math.min(1, v));
-    if (this.master && this.ctx && !this.muted) {
-      this.master.gain.setValueAtTime(this.volume, this.ctx.currentTime);
+    if (this.master && this.ctx) {
+      const now = Number.isFinite(this.ctx.currentTime)
+        ? this.ctx.currentTime
+        : 0;
+      this.master.gain.cancelScheduledValues(now);
+      this.master.gain.setTargetAtTime(this.volume, now, 0.008);
     }
   }
 
@@ -453,7 +459,15 @@ class GameAudio {
   setMuted(muted: boolean) {
     this.muted = muted;
     if (this.sfxMaster && this.ctx) {
-      this.sfxMaster.gain.setValueAtTime(muted ? 0 : 1, this.ctx.currentTime);
+      const now = Number.isFinite(this.ctx.currentTime)
+        ? this.ctx.currentTime
+        : 0;
+      this.sfxMaster.gain.cancelScheduledValues(now);
+      if (this.ctx.state === 'running') {
+        this.sfxMaster.gain.setTargetAtTime(muted ? 0 : 1, now, 0.005);
+      } else {
+        this.sfxMaster.gain.setValueAtTime(muted ? 0 : 1, now);
+      }
     }
   }
 
@@ -567,17 +581,153 @@ class GameAudio {
     });
   }
 
+  /**
+   * Prepare a debounced, lookahead-scheduled beat exclusively for UI/menu sounds.
+   * Prevents suspended-context first-block clicks and double-triggered overlap static.
+   */
+  private beginUi(
+    key: string,
+    cooldownMs = 40,
+    isHover = false,
+  ): Beat | null {
+    const ctx = this.ensure();
+    const out = this.sfxMaster;
+    if (!ctx || !out || this.muted) return null;
+
+    const nowMs =
+      typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const lastKeyMs = this.uiLastPlayed[key] ?? 0;
+    if (nowMs - lastKeyMs < cooldownMs) return null;
+    if (isHover && nowMs - this.lastUiActionAt < 75) return null;
+
+    this.uiLastPlayed[key] = nowMs;
+    if (!isHover) this.lastUiActionAt = nowMs;
+
+    const wasSuspended = ctx.state === 'suspended';
+    if (wasSuspended) void ctx.resume().catch(() => {});
+
+    const baseNow = Number.isFinite(ctx.currentTime) ? ctx.currentTime : 0;
+    // Small lookahead buffer prevents sample-block truncation & startup crackle
+    const lookahead = wasSuspended ? 0.01 : 0.006;
+    return {ctx, out, now: baseNow + lookahead};
+  }
+
+  /**
+   * Schedule a click-free, zero-static tonal partial for menu/UI feedback:
+   * - Strictly smooth waveforms ('sine' | 'triangle'), zero white noise
+   * - Clean attack ramp from 0.0001 -> peak over 3-6ms (zero DC step pop)
+   * - Gentle low-pass filter (<= 3200Hz) with moderate headroom
+   * - Stops cleanly after reaching silence and disconnects all nodes onended
+   */
+  private uiTone(
+    b: Beat,
+    at: number,
+    o: {
+      freq: number;
+      freqTo?: number;
+      dur: number;
+      type?: 'sine' | 'triangle';
+      gain?: number;
+      attack?: number;
+      cutoff?: number;
+    },
+  ) {
+    const {ctx, out} = b;
+    const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const g = ctx.createGain();
+
+    const safeStart = Math.max(ctx.currentTime + 0.002, at);
+    const dur = Math.max(0.018, o.dur);
+    const attack = Math.min(dur * 0.35, Math.max(0.003, o.attack ?? 0.004));
+    const tEnd = safeStart + dur;
+    const peak = Math.min(0.14, Math.max(0.001, o.gain ?? 0.09));
+
+    osc.type = o.type ?? 'sine';
+    const startFreq = Math.max(20, o.freq);
+    osc.frequency.setValueAtTime(startFreq, safeStart);
+    if (o.freqTo !== undefined) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, o.freqTo), tEnd);
+    }
+
+    filter.type = 'lowpass';
+    filter.Q.setValueAtTime(0.7, safeStart);
+    filter.frequency.setValueAtTime(
+      Math.min(3200, Math.max(200, o.cutoff ?? 2600)),
+      safeStart,
+    );
+
+    g.gain.setValueAtTime(0.0001, safeStart);
+    g.gain.linearRampToValueAtTime(peak, safeStart + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, tEnd);
+
+    osc.connect(filter);
+    filter.connect(g);
+    g.connect(out);
+
+    osc.onended = () => {
+      try {
+        osc.disconnect();
+        filter.disconnect();
+        g.disconnect();
+      } catch {
+        // Ignore already-disconnected nodes
+      }
+    };
+
+    osc.start(safeStart);
+    osc.stop(tEnd + 0.015);
+  }
+
   // INSERT_SFX_HERE
+  /** Clean, zero-static weighted steel-switch detent for menu navigation & selectors. */
   playMechanicalClunk() {
-    const b = this.begin();
+    const b = this.beginUi('ui_switch', 40);
     if (!b) return;
-    const v = this.vary();
-    // Low frequency pitch drop simulating heavy hydraulic/steel lock disengaging
-    this.blip(b, b.now, { type: 'sawtooth', freq: 110 * v, freqTo: 28 * v, dur: 0.18, gain: 0.28 });
-    this.blip(b, b.now + 0.02, { type: 'sine', freq: 85 * v, freqTo: 22 * v, dur: 0.24, gain: 0.35 });
-    // Concussive noise burst for mechanical transient snap and clunk impact
-    this.noiseBurst(b, b.now, { dur: 0.14, gain: 0.22, from: 800, to: 70 });
-    this.noiseBurst(b, b.now + 0.04, { dur: 0.18, gain: 0.16, from: 400, to: 50 });
+    const v = this.vary(0.02);
+    // Warm damped low-mid detent body + clean resonant steel micro-chime (zero noise buffer)
+    this.uiTone(b, b.now, {
+      type: 'triangle',
+      freq: 290 * v,
+      freqTo: 165 * v,
+      dur: 0.052,
+      attack: 0.004,
+      gain: 0.11,
+      cutoff: 1900,
+    });
+    this.uiTone(b, b.now + 0.004, {
+      type: 'sine',
+      freq: 540 * v,
+      freqTo: 370 * v,
+      dur: 0.042,
+      attack: 0.004,
+      gain: 0.065,
+      cutoff: 2600,
+    });
+  }
+
+  /** Clean, zero-static low double-tap for locked / unaffordable menu actions. */
+  playUiDenied() {
+    const b = this.beginUi('ui_denied', 50);
+    if (!b) return;
+    this.uiTone(b, b.now, {
+      type: 'triangle',
+      freq: 220,
+      freqTo: 192,
+      dur: 0.065,
+      attack: 0.005,
+      gain: 0.095,
+      cutoff: 1400,
+    });
+    this.uiTone(b, b.now + 0.072, {
+      type: 'sine',
+      freq: 174,
+      freqTo: 146,
+      dur: 0.085,
+      attack: 0.005,
+      gain: 0.09,
+      cutoff: 1200,
+    });
   }
 
   playShieldBlock() {
@@ -731,26 +881,84 @@ class GameAudio {
     });
   }
 
+  /** Standard menu click / tab switch: clean dual-partial damped triangle + sine tap (zero noise). */
   playCrispClick() {
-    const b = this.begin();
-    if (!b) return;
-    const v = this.vary();
-    this.blip(b, b.now, { type: 'sine', freq: 1200 * v, dur: 0.015, gain: 0.1 });
-  }
-
-  playConfirmSelect() {
-    const b = this.begin();
-    if (!b) return;
-    const v = this.vary();
-    this.blip(b, b.now, { type: 'sine', freq: 523.25 * v, dur: 0.1, gain: 0.08 });
-    this.blip(b, b.now + 0.08, { type: 'sine', freq: 783.99 * v, dur: 0.15, gain: 0.1 });
-  }
-
-  playHoverMicroTone() {
-    const b = this.begin();
+    const b = this.beginUi('ui_click', 38);
     if (!b) return;
     const v = this.vary(0.02);
-    this.blip(b, b.now, { type: 'sine', freq: 880 * v, dur: 0.03, gain: 0.05 });
+    this.uiTone(b, b.now, {
+      type: 'triangle',
+      freq: 520 * v,
+      freqTo: 360 * v,
+      dur: 0.045,
+      attack: 0.004,
+      gain: 0.105,
+      cutoff: 2600,
+    });
+    this.uiTone(b, b.now, {
+      type: 'sine',
+      freq: 1040 * v,
+      freqTo: 720 * v,
+      dur: 0.032,
+      attack: 0.003,
+      gain: 0.042,
+      cutoff: 3000,
+    });
+  }
+
+  /** Warm two-note harmonic confirmation pulse for Confirm / Deploy / Claim / Upgrade actions. */
+  playConfirmSelect() {
+    const b = this.beginUi('ui_confirm', 45);
+    if (!b) return;
+    const v = this.vary(0.015);
+    this.uiTone(b, b.now, {
+      type: 'sine',
+      freq: 523.25 * v,
+      dur: 0.095,
+      attack: 0.005,
+      gain: 0.09,
+      cutoff: 2800,
+    });
+    this.uiTone(b, b.now, {
+      type: 'triangle',
+      freq: 523.25 * v,
+      dur: 0.07,
+      attack: 0.005,
+      gain: 0.038,
+      cutoff: 2400,
+    });
+    this.uiTone(b, b.now + 0.068, {
+      type: 'sine',
+      freq: 783.99 * v,
+      dur: 0.145,
+      attack: 0.005,
+      gain: 0.105,
+      cutoff: 3000,
+    });
+    this.uiTone(b, b.now + 0.068, {
+      type: 'triangle',
+      freq: 1046.5 * v,
+      dur: 0.1,
+      attack: 0.006,
+      gain: 0.032,
+      cutoff: 3000,
+    });
+  }
+
+  /** Subtle, silky-smooth hover micro-ping with gentle attack/release envelope. */
+  playHoverMicroTone() {
+    const b = this.beginUi('ui_hover', 45, true);
+    if (!b) return;
+    const v = this.vary(0.015);
+    this.uiTone(b, b.now, {
+      type: 'sine',
+      freq: 740 * v,
+      freqTo: 810 * v,
+      dur: 0.034,
+      attack: 0.005,
+      gain: 0.036,
+      cutoff: 2400,
+    });
   }
 }
 
@@ -916,27 +1124,77 @@ export function useAssets(manifest: Record<string, string>) {
 
   useEffect(() => {
     const currentManifest = JSON.parse(manifestStr) as Record<string, string>;
-    const urls = Object.entries(currentManifest);
-    if (urls.length === 0) {
+    const entries = Object.entries(currentManifest);
+    if (entries.length === 0) {
       setIsReady(true);
       return;
     }
 
-    let loadedCount = 0;
+    let cancelled = false;
+    let finished = false;
     const loadedAssets: Record<string, HTMLImageElement | null> = {};
 
-    urls.forEach(([id, url]) => {
+    // Deduplicate identical URLs across manifest aliases so each image file loads once
+    const urlToIds = new Map<string, string[]>();
+    for (const [id, url] of entries) {
+      const ids = urlToIds.get(url);
+      if (ids) {
+        ids.push(id);
+      } else {
+        urlToIds.set(url, [id]);
+      }
+    }
+
+    const uniqueEntries = Array.from(urlToIds.entries());
+    let settledCount = 0;
+
+    const finalize = () => {
+      if (cancelled || finished) return;
+      finished = true;
+      window.clearTimeout(safetyTimer);
+      setAssets({...loadedAssets});
+      setIsReady(true);
+    };
+
+    // Timeout safeguard ensures a stalled or slow asset can never freeze the loading overlay
+    const safetyTimer = window.setTimeout(() => {
+      if (!cancelled && !finished) {
+        console.warn(
+          `[AssetPreloader] Timed out waiting for ${uniqueEntries.length - settledCount} remaining asset(s); proceeding with loaded assets.`,
+        );
+        finalize();
+      }
+    }, 6000);
+
+    uniqueEntries.forEach(([url, ids]) => {
       const img = new Image();
       let retriedWithoutCors = false;
-      img.crossOrigin = 'anonymous';
-      img.onload = () => {
-        loadedAssets[id] = img; // Keyed by manifest ID for easy lookup
-        loadedCount++;
-        if (loadedCount === urls.length) {
-          setAssets(loadedAssets);
-          setIsReady(true);
+      let isSettled = false;
+
+      const settle = (value: HTMLImageElement | null) => {
+        if (cancelled) return;
+        for (const id of ids) {
+          loadedAssets[id] = value;
+        }
+        if (isSettled) return;
+        isSettled = true;
+        settledCount++;
+
+        if (finished) {
+          setAssets((prev) => {
+            const next = {...prev};
+            for (const id of ids) {
+              next[id] = value;
+            }
+            return next;
+          });
+        } else if (settledCount >= uniqueEntries.length) {
+          finalize();
         }
       };
+
+      img.crossOrigin = 'anonymous';
+      img.onload = () => settle(img);
       img.onerror = () => {
         if (!retriedWithoutCors) {
           retriedWithoutCors = true;
@@ -944,16 +1202,18 @@ export function useAssets(manifest: Record<string, string>) {
           img.src = url;
           return;
         }
-        console.warn(`[AssetPreloader] Failed to load asset: ${id} at ${url}`);
-        loadedAssets[id] = null;
-        loadedCount++;
-        if (loadedCount === urls.length) {
-          setAssets(loadedAssets);
-          setIsReady(true);
-        }
+        console.warn(
+          `[AssetPreloader] Failed to load asset(s) [${ids.join(', ')}] at ${url}`,
+        );
+        settle(null);
       };
       img.src = url;
     });
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(safetyTimer);
+    };
   }, [manifestStr]);
 
   return {assets, isReady};

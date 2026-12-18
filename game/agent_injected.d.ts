@@ -16,29 +16,31 @@ declare module 'react' {
     key: any;
   }
   export interface RefObject<T> {
-    readonly current: T | null;
+    current: T | null;
   }
   export interface MutableRefObject<T> {
     current: T;
   }
   export function useRef<T>(initialValue: T): MutableRefObject<T>;
   export function useRef<T>(initialValue: T | null): RefObject<T>;
+  export function useRef<T>(initialValue: T | undefined): MutableRefObject<T | undefined>;
   export function useRef<T = undefined>(): MutableRefObject<T | undefined>;
   export type SetStateAction<S> = S | ((prevState: S) => S);
   export type Dispatch<A> = (value: A) => void;
   export function useState<T>(initialState: T | (() => T)): [T, Dispatch<SetStateAction<T>>];
   export function useState<T = undefined>(): [T | undefined, Dispatch<SetStateAction<T | undefined>>];
-  export function useCallback<F extends (...args: any[]) => any>(callback: F, deps: any[]): F;
+  export function useCallback<F extends (...args: any[]) => any>(callback: F, deps: readonly any[]): F;
   export function useEffect(effect: () => void | (() => void), deps?: any[]): void;
-  export function useMemo<T>(factory: () => T, deps: any[]): T;
+  export function useMemo<T>(factory: () => T, deps: readonly any[]): T;
   export function useTransition(): [boolean, (callback: () => void) => void];
-  export function useContext<T>(context: any): T;
+  export function useContext<T = any>(context: any): T;
   export function createContext<T>(defaultValue: T): any;
-  export function forwardRef<T, P = {}>(render: (props: P, ref: any) => ReactElement | null): any;
+  export function forwardRef<T = any, P = any>(render: (props: P, ref: any) => ReactNode): any;
 
   // Common React top-level APIs
-  export const memo: any;
-  export const createRef: any;
+  export function memo<P = any>(component: any, propsAreEqual?: any): any;
+  export function createRef<T = any>(): RefObject<T>;
+  export function useReducer<S = any, A = any, I = any>(reducer: any, initialState: any, init?: any): [any, (action?: any) => void];
   export const Children: any;
   export const Fragment: any;
   export const Component: any;
@@ -51,8 +53,8 @@ declare module 'react' {
   export const startTransition: any;
   export function useId(): string;
   export function useLayoutEffect(effect: () => void | (() => void), deps?: any[]): void;
-  export function useImperativeHandle<T, R extends T>(ref: any, init: () => R, deps?: any[]): void;
-  export function useDeferredValue<T>(value: T): T;
+  export function useImperativeHandle<T, R extends T = T>(ref: any, init: () => R, deps?: readonly any[]): void;
+  export function useDeferredValue<T = any>(value: T, initialValue?: T): T;
   export function useSyncExternalStore<T>(
     subscribe: (onStoreChange: () => void) => () => void,
     getSnapshot: () => T,
@@ -78,8 +80,23 @@ declare module 'react' {
   export type PropsWithChildren<P = {}> = P & { children?: ReactNode };
   export type CSSProperties = { [key: string]: any };
 
-  // Runtime value catch-all for React.* calls (e.g. React.memo, React.createRef)
+  // Runtime value catch-all for React.* calls (e.g. React.memo, React.createRef).
+  // Re-expose typed generic helpers so default-import calls like
+  // React.forwardRef<Handle, Props>(...) do not trigger TS2347.
   interface ReactCatchAll {
+    useRef: typeof useRef;
+    useState: typeof useState;
+    useReducer: typeof useReducer;
+    useCallback: typeof useCallback;
+    useMemo: typeof useMemo;
+    useContext: typeof useContext;
+    createContext: typeof createContext;
+    forwardRef: typeof forwardRef;
+    memo: typeof memo;
+    createRef: typeof createRef;
+    useImperativeHandle: typeof useImperativeHandle;
+    useDeferredValue: typeof useDeferredValue;
+    useSyncExternalStore: typeof useSyncExternalStore;
     [key: string]: any;
   }
   const _default: ReactCatchAll;

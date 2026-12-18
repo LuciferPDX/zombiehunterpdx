@@ -6,6 +6,175 @@ import {useCallback, useEffect, useRef, useState} from 'react';
  * @fileoverview Hook for interacting with the Playground SDK.
  */
 
+/** SDK methods games call. Keep in sync with google3/play/games/playground/sdk/playground.ts. */
+const PLAYGROUND_SDK_METHODS = [
+  'createLobby',
+  'getLobby',
+  'updatePlayerPresence',
+  'startGame',
+  'sendGameEvent',
+  'scoreUpdated',
+  'levelComplete',
+  'gameOver',
+  'showLeaderboard',
+  'pauseStateChanged',
+] as const;
+
+/** Max calls held while the SDK loads; the oldest score update is dropped first. */
+const MAX_BUFFERED_SDK_CALLS = 200;
+
+declare interface BufferedSdk {
+  /** Never-null object handed to games. Stable for the component lifetime. */
+  readonly facade: any;
+  /** Attaches the initialized SDK and replays buffered calls in order. */
+  attach(realSdk: any): void;
+  /** Load or init failed: drop buffered calls; later calls are no-ops. */
+  markUnavailable(): void;
+}
+
+function createBufferedSdk(): BufferedSdk {
+  let status: 'pending' | 'ready' | 'unavailable' = 'pending';
+  let real: any = null;
+  const queue: Array<{method: string; args: unknown[]}> = [];
+  const invoke = (method: string, args: unknown[]) => {
+    try {
+      const fn = real?.[method];
+      return typeof fn === 'function' ? fn.apply(real, args) : undefined;
+    } catch (error) {
+      console.warn(`[usePlayground] sdk.${method}() failed:`, error);
+      return undefined;
+    }
+  };
+  const facade: any = {init: () => Promise.resolve()};
+  for (const method of PLAYGROUND_SDK_METHODS) {
+    facade[method] = (...args: unknown[]) => {
+      if (status === 'ready') return invoke(method, args);
+      if (status !== 'pending') return undefined;
+      if (queue.length >= MAX_BUFFERED_SDK_CALLS) {
+        const oldestScore = queue.findIndex((c) => c.method === 'scoreUpdated');
+        if (oldestScore === -1) return undefined;
+        queue.splice(oldestScore, 1);
+      }
+      queue.push({method, args});
+      return undefined;
+    };
+  }
+  return {
+    facade,
+    attach(realSdk: any) {
+      if (status !== 'pending') return;
+      real = realSdk;
+      status = 'ready';
+      for (const call of queue.splice(0)) invoke(call.method, call.args);
+    },
+    markUnavailable() {
+      if (status !== 'pending') return;
+      status = 'unavailable';
+      queue.length = 0;
+    },
+  };
+}
+
+/** Unicode scripts written right-to-left. */
+const RTL_SCRIPTS = new Set([
+  'Adlm',
+  'Arab',
+  'Hebr',
+  'Mand',
+  'Mend',
+  'Nkoo',
+  'Rohg',
+  'Samr',
+  'Syrc',
+  'Thaa',
+  'Yezi',
+]);
+
+/**
+ * Returns whether `languageTag` is written right-to-left, using the script in
+ * the tag or else the language's likely script from the browser's CLDR data
+ * (for example `ks` and `pa-PK` are written in Arabic script). Malformed tags
+ * are treated as left-to-right.
+ */
+function isRightToLeft(languageTag: string): boolean {
+  try {
+    const script = new Intl.Locale(languageTag.replace(/_/g, '-')).maximize()
+      .script;
+    return script !== undefined && RTL_SCRIPTS.has(script);
+  } catch {
+    return false;
+  }
+}
+
+declare interface PlaygroundLocaleWindow extends Window {
+  readonly __PLAYGROUND_GAME_LOCALE__?: unknown;
+}
+
+/**
+ * Validates and canonicalizes a BCP-47 language tag via `Intl.Locale`,
+ * returning null for non-string, empty, or malformed values.
+ */
+function canonicalizeLocaleTag(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null;
+  const normalized = raw.trim().replace(/_/g, '-');
+  if (!normalized) return null;
+  try {
+    return new Intl.Locale(normalized).toString();
+  } catch {
+    return null;
+  }
+}
+
+function getHostLocale(): string | null {
+  return typeof window !== 'undefined'
+    ? canonicalizeLocaleTag(
+        (window as PlaygroundLocaleWindow).__PLAYGROUND_GAME_LOCALE__,
+      )
+    : null;
+}
+
+/**
+ * Returns the active BCP-47 locale for the game, checking the host-injected
+ * `window.__PLAYGROUND_GAME_LOCALE__`, then `<html lang>`, then
+ * `navigator.language`, falling back to `'en'`.
+ */
+export function getPlaygroundLocale(): string {
+  const hostLocale = getHostLocale();
+  if (hostLocale) return hostLocale;
+
+  const docLocale =
+    typeof document !== 'undefined'
+      ? canonicalizeLocaleTag(document.documentElement?.lang)
+      : null;
+  if (docLocale) return docLocale;
+
+  const navLocale =
+    typeof navigator !== 'undefined'
+      ? canonicalizeLocaleTag(navigator.language)
+      : null;
+  return navLocale ?? 'en';
+}
+
+/**
+ * Synchronizes `<html lang>` and document directionality from the host-injected
+ * `window.__PLAYGROUND_GAME_LOCALE__` or `<html lang>` without clobbering an
+ * explicit `dir` attribute or a non-English game `lang` attribute.
+ */
+export function syncDocumentLocaleDirection(): void {
+  if (typeof document === 'undefined' || !document.documentElement) return;
+  const root = document.documentElement;
+  const hostLocale = getHostLocale();
+  const canonicalCurrentLang = canonicalizeLocaleTag(root.lang);
+  if (
+    hostLocale &&
+    (!canonicalCurrentLang || /^en(?:-|$)/i.test(canonicalCurrentLang))
+  ) {
+    root.lang = hostLocale;
+  }
+  if (root.dir) return;
+  const effectiveLang = (root.lang || '').trim();
+  root.dir = effectiveLang && isRightToLeft(effectiveLang) ? 'rtl' : 'ltr';
+}
 /**
  * Hook to interact with Playground SDK features.
  * Dynamically loads the script and initializes the SDK.
@@ -16,7 +185,8 @@ import {useCallback, useEffect, useRef, useState} from 'react';
 export function usePlayground(options?: {enabled?: boolean}) {
   const enabled = options?.enabled ?? true;
   const [isReady, setIsReady] = useState(false);
-  const sdkRef = useRef<any>(null);
+  const [bufferedSdk] = useState(createBufferedSdk);
+  const initStartedRef = useRef(false);
 
   // Use refs for callbacks to ensure they always have access to the latest React state
   const onGameEventRef = useRef<((event: any) => void) | null>(null);
@@ -24,9 +194,14 @@ export function usePlayground(options?: {enabled?: boolean}) {
   const onLobbyStatusRef = useRef<((status: any) => void) | null>(null);
 
   useEffect(() => {
+    syncDocumentLocaleDirection();
+  }, []);
+
+  useEffect(() => {
     if (!enabled) return;
     // Prevent double initialization in StrictMode
-    if (sdkRef.current) return;
+    if (initStartedRef.current) return;
+    initStartedRef.current = true;
 
     const loadScript = () => {
       return new Promise<void>((resolve, reject) => {
@@ -63,33 +238,177 @@ export function usePlayground(options?: {enabled?: boolean}) {
         }
 
         if ((window as any).PlaygroundSDK) {
-          sdkRef.current = new (window as any).PlaygroundSDK();
+          const realSdk = new (window as any).PlaygroundSDK();
 
           // Wrap callbacks to fire whatever function is currently in the Ref
-          await sdkRef.current.init(
+          await realSdk.init(
             (event: any) => onGameEventRef.current?.(event),
             (presence: any) => onPresenceEventRef.current?.(presence),
             (status: any) => onLobbyStatusRef.current?.(status),
           );
 
+          bufferedSdk.attach(realSdk);
           setIsReady(true);
         } else {
+          bufferedSdk.markUnavailable();
           console.error('Playground SDK class not found after script load.');
         }
       } catch (error) {
-        console.error('Playground SDK initialization failed:', error);
+        bufferedSdk.markUnavailable();
+        console.warn(
+          '[usePlayground] Playground SDK unavailable; SDK calls are ignored:',
+          error,
+        );
       }
     };
 
     initSDK();
-  }, [enabled]);
+  }, [enabled, bufferedSdk]);
 
   return {
-    sdk: sdkRef.current,
+    sdk: bufferedSdk.facade,
     isReady,
+    locale: getPlaygroundLocale(),
     onGameEventRef,
     onPresenceEventRef,
     onLobbyStatusRef,
+  };
+}
+
+/**
+ * Raw host boot state injected onto window by the Playground host application.
+ */
+export declare interface HostPlaygroundBootState {
+  readonly unlockedLevel?: unknown;
+  readonly score?: unknown;
+  readonly autoStart?: unknown;
+}
+
+declare interface PlaygroundBootWindow extends Window {
+  readonly __PLAYGROUND_BOOT_STATE__?: HostPlaygroundBootState;
+}
+
+/** Progress injected by the Playground host, normalized for template games. */
+export interface PlaygroundBootState {
+  /** Level to start the first run at (>= 1). */
+  readonly level: number;
+  /** Score to start the first run with (>= 0). Represents the score at entry to unlockedLevel. */
+  readonly score: number;
+  /** True when the player chose Continue: skip the title screen once. */
+  readonly autoStart: boolean;
+  /** True when the host persists progress: TRY AGAIN retries the current level at its entry score. */
+  readonly persistenceEnabled: boolean;
+}
+
+/**
+ * Reads window.__PLAYGROUND_BOOT_STATE__ and returns normalized boot parameters.
+ * Falls back to level 1, score 0, autoStart false when no boot state exists.
+ */
+export function getPlaygroundBootState(): PlaygroundBootState {
+  const rawState =
+    typeof window !== 'undefined'
+      ? (window as PlaygroundBootWindow).__PLAYGROUND_BOOT_STATE__
+      : undefined;
+  if (rawState && typeof rawState === 'object') {
+    const rawLevel = rawState.unlockedLevel;
+    const rawScore = rawState.score;
+    const rawAutoStart = rawState.autoStart;
+    const level =
+      typeof rawLevel === 'number' && Number.isFinite(rawLevel)
+        ? Math.max(1, Math.floor(rawLevel))
+        : 1;
+    const score =
+      typeof rawScore === 'number' && Number.isFinite(rawScore)
+        ? Math.max(0, Math.floor(rawScore))
+        : 0;
+    const autoStart = rawAutoStart === true;
+    return {level, score, autoStart, persistenceEnabled: true};
+  }
+  return {
+    level: 1,
+    score: 0,
+    autoStart: false,
+    persistenceEnabled: false,
+  };
+}
+
+export interface UsePlaygroundResumeOptions {
+  /** Whether the Playground SDK is ready (from usePlayground()). */
+  isReady?: boolean;
+  /**
+   * Whether the game's assets have loaded. Auto-start waits for them, and the
+   * readiness timeout starts only once they have. Defaults to true.
+   */
+  assetsReady?: boolean;
+  /** Callback invoked once when autoStart triggers. */
+  onAutoStart?: () => void;
+  /**
+   * Timeout in ms, counted from when assetsReady is true, before clearing
+   * autoStartPending if the SDK is still not ready. Defaults to 5000.
+   */
+  autoStartTimeoutMs?: number;
+}
+
+export interface PlaygroundResumeState {
+  /** Level to initialize the game with (from host boot state or default 1). */
+  readonly initialLevel: number;
+  /** Score to initialize the game with (from host boot state or default 0). */
+  readonly initialScore: number;
+  /** Whether host-side persistence is enabled. When true, retries preserve level entry score. */
+  readonly persistenceEnabled: boolean;
+  /**
+   * Whether auto-start is actively pending. Gating the title overlay on this prevents soft-locks.
+   * Automatically cleared when autoStart triggers or after the readiness timeout expires.
+   */
+  readonly autoStartPending: boolean;
+}
+
+/**
+ * Hook to manage host save/resume boot progress and auto-start lifecycle.
+ *
+ * Encapsulates one-time autoStart execution, readiness timeouts, and boot state
+ * normalization so template games do not soft-lock on return to START.
+ */
+export function usePlaygroundResume(
+  options?: UsePlaygroundResumeOptions,
+): PlaygroundResumeState {
+  const [bootState] = useState(getPlaygroundBootState);
+  const [autoStartPending, setAutoStartPending] = useState(bootState.autoStart);
+  const hasTriggeredAutoStartRef = useRef(false);
+
+  const isReady = options?.isReady ?? false;
+  const assetsReady = options?.assetsReady ?? true;
+  const onAutoStart = options?.onAutoStart;
+  const onAutoStartRef = useRef(onAutoStart);
+  onAutoStartRef.current = onAutoStart;
+  const timeoutMs = options?.autoStartTimeoutMs ?? 5000;
+
+  useEffect(() => {
+    if (!autoStartPending || !assetsReady) return;
+
+    if (isReady && !hasTriggeredAutoStartRef.current) {
+      hasTriggeredAutoStartRef.current = true;
+      setAutoStartPending(false);
+      onAutoStartRef.current?.();
+      return;
+    }
+
+    // Fall back to the title screen if the SDK does not load or init within
+    // the timeout after the assets have loaded.
+    const timeoutId = window.setTimeout(() => {
+      setAutoStartPending(false);
+    }, timeoutMs);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [autoStartPending, assetsReady, isReady, timeoutMs]);
+
+  return {
+    initialLevel: bootState.level,
+    initialScore: bootState.score,
+    persistenceEnabled: bootState.persistenceEnabled,
+    autoStartPending,
   };
 }
 
@@ -112,20 +431,28 @@ export function usePlaygroundGameLifecycle(
   gameState: BaseGameState,
   sdk?: any,
 ) {
-  // When a caller passes `sdk` from `usePlayground()`, `sdk` is `null` on the
-  // initial render before async initialization completes, and `undefined` only
-  // when the argument is omitted.
+  // `sdk` from `usePlayground()` is a stable, never-null buffered facade.
+  // `sdk` is `undefined` when the argument is omitted, or `null` if a caller
+  // explicitly passes `null`.
   const defaultHook = usePlayground({enabled: sdk === undefined});
   const activeSdk = sdk ?? defaultHook.sdk;
   const hasCalledGameOver = useRef(false);
   const hasCalledLevelComplete = useRef(false);
   const lastScoreRef = useRef(gameState.score);
-  const lastLevelRef = useRef(gameState.level);
+  // Last level seen while PLAYING; undefined until the first run starts.
+  const lastPlayingLevelRef = useRef<number | string | undefined>(undefined);
   const lastIsPausedRef = useRef(false);
 
-  // Keep last score and level up to date for unmount flush fallback
+  // Keep last score up to date for unmount flush fallback
   lastScoreRef.current = gameState.score;
-  lastLevelRef.current = gameState.level;
+
+  // Declared before the reporting effect so terminal events see the level of
+  // the last committed PLAYING render, even before the SDK is ready.
+  useEffect(() => {
+    if ((gameState.status || '').toUpperCase() === 'PLAYING') {
+      lastPlayingLevelRef.current = gameState.level ?? 1;
+    }
+  }, [gameState.status, gameState.level]);
 
   useEffect(() => {
     if (!activeSdk) return;
@@ -136,6 +463,11 @@ export function usePlaygroundGameLifecycle(
     const isLevelComplete =
       status === 'VICTORY' || status === 'WIN' || status === 'LEVEL_COMPLETE';
     const currentLevel = gameState.level ?? 1;
+    // The host saves the highest level that SCORE_UPDATED reports, so terminal
+    // events report the last level seen while PLAYING. A game that advances
+    // `level` as it shows GAME_OVER, VICTORY or LEVEL_COMPLETE then cannot
+    // unlock a level that was never played.
+    const terminalLevel = lastPlayingLevelRef.current ?? currentLevel;
 
     const isPaused = status === 'PAUSED' || status === 'PAUSE';
     if (lastIsPausedRef.current !== isPaused) {
@@ -156,7 +488,7 @@ export function usePlaygroundGameLifecycle(
       if (!hasCalledGameOver.current) {
         activeSdk.scoreUpdated({
           value: gameState.score,
-          level: String(currentLevel),
+          level: String(terminalLevel),
         });
         activeSdk.gameOver();
         hasCalledGameOver.current = true;
@@ -165,25 +497,33 @@ export function usePlaygroundGameLifecycle(
       if (!hasCalledLevelComplete.current) {
         activeSdk.scoreUpdated({
           value: gameState.score,
-          level: String(currentLevel),
+          level: String(terminalLevel),
         });
-        activeSdk.levelComplete(currentLevel);
+        // The host saves progress from SCORE_UPDATED and ignores `isFinal`.
+        const isFinal = status === 'VICTORY' || status === 'WIN';
+        if (isFinal) {
+          activeSdk.levelComplete(terminalLevel, {isFinal: true});
+        } else {
+          activeSdk.levelComplete(terminalLevel);
+        }
         hasCalledLevelComplete.current = true;
       }
     }
   }, [gameState.score, gameState.status, gameState.level, activeSdk]);
 
-  // Unmount fallback: record score if game unmounts without calling gameOver or levelComplete
+  // Unmount fallback: record score if a started run unmounts without calling
+  // gameOver or levelComplete. A score seeded on START is not a run.
   useEffect(() => {
     return () => {
+      const levelToReport = lastPlayingLevelRef.current;
       if (
         activeSdk &&
+        levelToReport !== undefined &&
         !hasCalledGameOver.current &&
         !hasCalledLevelComplete.current &&
         lastScoreRef.current > 0
       ) {
         try {
-          const levelToReport = lastLevelRef.current ?? 1;
           activeSdk.scoreUpdated({
             value: lastScoreRef.current,
             level: String(levelToReport),
@@ -222,28 +562,29 @@ export function useRpc<RequestType, ResponseType>(
   rpcName: string,
 ): [(payload: RequestType) => Promise<ResponseType>, boolean] {
   const [isLoading, setIsLoading] = useState(false);
-  const resolvers = useRef<Map<string, (resp: any) => void>>(new Map()).current;
-  const rejecters = useRef<Map<string, (err: Error) => void>>(
-    new Map(),
-  ).current;
+  const pendingCalls = useRef<
+    Map<string, {resolve: (value: any) => void; reject: (err: Error) => void}>
+  >(new Map()).current;
 
   useEffect(() => {
     const handleResponse = (event: MessageEvent<RpcResponse>) => {
       const response = event.data;
       if (
-        response &&
-        response.messageId &&
-        (resolvers.has(response.messageId) || rejecters.has(response.messageId))
+        !response ||
+        typeof response.messageId !== 'string' ||
+        typeof response.success !== 'boolean'
       ) {
-        if (response.success) {
-          resolvers.get(response.messageId)?.(response.payload);
-        } else {
-          rejecters.get(response.messageId)?.(
-            new Error(response.error ?? 'Unknown RPC error'),
-          );
-        }
-        resolvers.delete(response.messageId);
-        rejecters.delete(response.messageId);
+        return;
+      }
+      const callbacks = pendingCalls.get(response.messageId);
+      if (!callbacks) {
+        return;
+      }
+      pendingCalls.delete(response.messageId);
+      if (response.success) {
+        callbacks.resolve(response.payload);
+      } else {
+        callbacks.reject(new Error(response.error ?? 'Unknown RPC error'));
       }
     };
 
@@ -251,29 +592,32 @@ export function useRpc<RequestType, ResponseType>(
     return () => {
       window.removeEventListener('message', handleResponse);
     };
-  }, [resolvers, rejecters]);
+  }, [pendingCalls]);
 
   const callRpc = useCallback(
     (payload: RequestType): Promise<ResponseType> => {
       setIsLoading(true);
       const promise = new Promise<ResponseType>((resolve, reject) => {
         const messageId = generateMessageId();
-        resolvers.set(messageId, resolve);
-        rejecters.set(messageId, reject);
+        pendingCalls.set(messageId, {resolve, reject});
 
         const message: RpcMessage = {
           type: rpcName,
           payload,
           messageId,
         };
-        window.parent.postMessage(message, '*'); // Consider restricting target origin
+        try {
+          window.parent.postMessage(message, '*'); // Consider restricting target origin
+        } catch (err) {
+          pendingCalls.delete(messageId);
+          throw err;
+        }
       });
-      promise.finally(() => {
-        setIsLoading(false);
+      return promise.finally(() => {
+        setIsLoading(pendingCalls.size > 0);
       });
-      return promise;
     },
-    [rpcName, resolvers, rejecters],
+    [rpcName, pendingCalls],
   );
 
   return [callRpc, isLoading];
