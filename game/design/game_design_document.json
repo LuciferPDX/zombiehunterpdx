@@ -1,0 +1,73 @@
+{
+  "title": "Zombie-Hunter:PDX",
+  "hook": "Survive relentless hordes of zombies",
+  "game_overview": "A top-down arcade survival shooter with a 3-weapon starting draft, relentless zombie swarms, roguelite level-up cards, automated sub-weapons, and powerful weapon evolutions.",
+  "artstyle": "cartoon",
+  "genre": "shooting",
+  "winning_condition": "Survive all 5 evacuation waves and eliminate at least 200 zombies to trigger the rescue helicopter.",
+  "losing_condition": "Player health points drop to zero after taking too much damage from zombie attacks.",
+  "player_mode": "single_player",
+  "supported_orientations": [
+    "landscape",
+    "wide"
+  ],
+  "input_methods": [
+    "keyboard",
+    "mouse",
+    "touch"
+  ],
+  "score_options": {
+    "score_type": "points",
+    "score_order": "higher_is_better"
+  },
+  "low_end_device_support": true,
+  "mobile_playable": true,
+  "tv_playable": false,
+  "language": [
+    "en"
+  ],
+  "content_descriptors": [
+    "violence"
+  ],
+  "controls": [
+    {
+      "input": "W, A, S, D / Arrow Keys",
+      "action": "Move character up, left, down, and right across the arena"
+    },
+    {
+      "input": "Mouse Pointer / Cursor",
+      "action": "Aim weapon in 360 degrees around the player"
+    },
+    {
+      "input": "Left Mouse Button / Spacebar",
+      "action": "Fire currently equipped weapon"
+    },
+    {
+      "input": "T Key / UI Toggle Button",
+      "action": "Toggle Auto-Aim nearest enemy mode on or off"
+    },
+    {
+      "input": "1, 2, 3 Keys / Q Key",
+      "action": "Cycle through unlocked weapons (Pistol, Shotgun, SMG)"
+    },
+    {
+      "input": "G Key / Right Mouse Button",
+      "action": "Throw an explosive fragmentation grenade"
+    },
+    {
+      "input": "Virtual Touch Joystick",
+      "action": "Drag on left screen half to steer player movement on mobile"
+    },
+    {
+      "input": "Virtual Fire & Action Buttons",
+      "action": "Tap on-screen fire, weapon swap, grenade, and auto-aim buttons on mobile"
+    }
+  ],
+  "sections": [
+    {
+      "title": "Level 1 Climax Encounter: BOSS_level01 Entity Logic & Combat Mechanics",
+      "content": "Level 1 progression is now gated behind the elimination of BOSS_level01 (Goliath Brute): 1. Spawning & Boundaries: Triggers strictly upon surviving Wave 5, locking the arena boundaries and preventing stage progression until the boss reaches 0 HP. 2. Walking & Movement: Animated walking state using new_asset_1793577209358 with horizontal orientation flip towards the player. 3. Melee 'Brain Eat' Attack: Triggers within close quarters (<95px) featuring a wind-up telegraph before biting for heavy damage. 4. Ranged 'Parasite Strike': Triggers at mid-to-long range (120-450px) on cooldown, freezing boss movement while shooting out an undulating umbilical tether with the toothy stomach creature that deals damage on impact and retracts. 5. Death & Battlefield Corpse: Upon defeat, plays the collapse death sequence and permanently stamps the final corpse frame into the environment before initiating helicopter extraction.",
+      "summary": "Surviving Wave 5 spawns BOSS_level01 with close-range Brain Eat melee, mid-range Parasite Strike tether, and persistent corpse stamping."
+    }
+  ]
+}
