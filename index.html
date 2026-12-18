@@ -227,115 +227,27 @@
     }
 
     /* ============================================================
-       HERO: 16:9 TACTICAL STEEL GAME FRAME
+       HERO: FULL-WIDTH GAME CONTAINER
        ============================================================ */
     .hero {
-      padding: 28px 24px 12px;
+      padding: 12px 16px 12px;
     }
 
     .hero__stage-wrap {
-      max-width: var(--max-w);
+      width: 100%;
+      max-width: min(1440px, 96vw);
       margin: 0 auto;
     }
 
-    /* Outer chamfered metallic frame */
-    .stage-frame {
-      position: relative;
-      padding: 12px;
-      background: linear-gradient(145deg, #3a4452 0%, #1c232d 42%, #2c3542 78%, #161c24 100%);
-      clip-path: polygon(
-        22px 0, calc(100% - 22px) 0,
-        100% 22px, 100% calc(100% - 22px),
-        calc(100% - 22px) 100%, 22px 100%,
-        0 calc(100% - 22px), 0 22px
-      );
-      box-shadow:
-        0 28px 70px rgba(0, 0, 0, 0.72),
-        0 0 0 1px rgba(207, 216, 225, 0.12) inset;
-    }
-
-    .stage-frame::before {
-      content: "";
-      position: absolute;
-      inset: 3px;
-      border: 1px solid rgba(207, 216, 225, 0.18);
-      clip-path: polygon(
-        20px 0, calc(100% - 20px) 0,
-        100% 20px, 100% calc(100% - 20px),
-        calc(100% - 20px) 100%, 20px 100%,
-        0 calc(100% - 20px), 0 20px
-      );
-      pointer-events: none;
-    }
-
-    /* Diagonal industrial hash accents on frame edges */
-    .stage-frame__vents {
-      position: absolute;
-      left: 18%;
-      right: 18%;
-      height: 5px;
+    .stage-bar {
       display: flex;
+      align-items: center;
       justify-content: space-between;
-      pointer-events: none;
-      z-index: 2;
+      gap: 12px;
+      margin-bottom: 6px;
     }
-    .stage-frame__vents--top { top: 4px; }
-    .stage-frame__vents--bottom { bottom: 4px; }
-    .stage-frame__vent {
-      width: 68px;
-      height: 100%;
-      background: repeating-linear-gradient(
-        -55deg,
-        rgba(6, 8, 11, 0.85) 0 4px,
-        rgba(120, 134, 152, 0.25) 4px 7px
-      );
-      border-radius: 1px;
-    }
-
-    .stage {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 16 / 9;
-      max-height: calc(100vh - var(--nav-h) - 68px);
-      margin: 0 auto;
-      background: #070a0f;
-      overflow: hidden;
-      clip-path: polygon(
-        14px 0, calc(100% - 14px) 0,
-        100% 14px, 100% calc(100% - 14px),
-        calc(100% - 14px) 100%, 14px 100%,
-        0 calc(100% - 14px), 0 14px
-      );
-      border: 1px solid rgba(207, 216, 225, 0.14);
-    }
-
-    .stage__screen {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      background: #05070a;
-    }
-
-    /* HUD corner brackets inside screen */
-    .stage__hud-corner {
-      position: absolute;
-      width: 24px;
-      height: 24px;
-      z-index: 4;
-      pointer-events: none;
-      border-color: rgba(207, 216, 225, 0.35);
-      border-style: solid;
-    }
-    .stage__hud-corner--tl { top: 14px; left: 14px; border-width: 2px 0 0 2px; }
-    .stage__hud-corner--tr { top: 14px; right: 14px; border-width: 2px 2px 0 0; }
-    .stage__hud-corner--bl { bottom: 14px; left: 14px; border-width: 0 0 2px 2px; }
-    .stage__hud-corner--br { bottom: 14px; right: 14px; border-width: 0 2px 2px 0; }
 
     .stage__status {
-      position: absolute;
-      top: 18px;
-      left: 46px;
-      z-index: 5;
       display: inline-flex;
       align-items: center;
       gap: 8px;
@@ -344,15 +256,70 @@
       font-weight: 700;
       letter-spacing: 0.14em;
       text-transform: uppercase;
-      color: rgba(207, 216, 225, 0.72);
-      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
-      pointer-events: none;
+      color: rgba(207, 216, 225, 0.65);
     }
     .stage__status-slash {
       width: 10px;
       height: 2px;
       background: var(--accent);
       transform: rotate(-35deg);
+    }
+
+    .fullscreen-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      background: rgba(16, 22, 31, 0.75);
+      border: 1px solid rgba(207, 216, 225, 0.18);
+      border-radius: 4px;
+      color: var(--steel-bright);
+      font-family: var(--font-display);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+    .fullscreen-btn svg {
+      width: 13px;
+      height: 13px;
+      flex-shrink: 0;
+    }
+    .fullscreen-btn:hover,
+    .fullscreen-btn:focus-visible {
+      background: rgba(255, 106, 62, 0.14);
+      border-color: rgba(255, 106, 62, 0.65);
+      color: var(--text);
+    }
+
+    /* Minimal frame around game window */
+    .stage-frame {
+      position: relative;
+      padding: 0;
+      background: transparent;
+    }
+
+    .stage {
+      position: relative;
+      width: 100%;
+      height: min(86vh, 920px);
+      height: min(86dvh, 920px);
+      min-height: 700px;
+      margin: 0 auto;
+      background: #06080b;
+      overflow: hidden;
+      border: 1px solid rgba(207, 216, 225, 0.16);
+      border-radius: 6px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+    }
+
+    .stage__screen {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: #05070a;
     }
 
     /* Hero overlay */
@@ -544,7 +511,7 @@
     .stage[data-state="loading"] .stage-loader__bar {
       width: 100%;
     }
-    .stage[data-state="playing"] .stage__status {
+    .stage__status.is-live {
       color: rgba(255, 135, 94, 0.92);
     }
 
@@ -987,21 +954,15 @@
         display: none;
       }
       .hero {
-        padding: 18px 14px 8px;
+        padding: 10px 12px 8px;
       }
-      .stage-frame {
-        padding: 7px;
-      }
-      .stage-frame__vents {
-        display: none;
+      .stage {
+        height: min(84vh, 760px);
+        height: min(84dvh, 760px);
+        min-height: min(620px, 78dvh);
       }
       .stage__status {
-        top: 12px;
-        left: 16px;
-        font-size: 0.68rem;
-      }
-      .stage__hud-corner {
-        display: none;
+        font-size: 0.7rem;
       }
       .below {
         padding: 40px 16px 52px;
@@ -1080,34 +1041,33 @@
   <main id="top">
 
     <!-- ============================================================
-         HERO: 16:9 TACTICAL GAME FRAME
-         Fits inside one viewport on load.
+         HERO: FULL-WIDTH GAME CONTAINER
          ============================================================ -->
     <section class="hero" aria-label="Zombie Hunter PDX game">
       <div class="hero__stage-wrap">
-        <div class="stage-frame">
-          <div class="stage-frame__vents stage-frame__vents--top" aria-hidden="true">
-            <span class="stage-frame__vent"></span>
-            <span class="stage-frame__vent"></span>
+        <div class="stage-bar">
+          <div class="stage__status" id="stageStatus" aria-hidden="true">
+            <span class="stage__status-slash"></span>
+            <span id="stageStatusText">Stage 01 // Ready to Play</span>
           </div>
-          <div class="stage-frame__vents stage-frame__vents--bottom" aria-hidden="true">
-            <span class="stage-frame__vent"></span>
-            <span class="stage-frame__vent"></span>
-          </div>
+          <button
+            class="fullscreen-btn"
+            id="fullscreenBtn"
+            type="button"
+            aria-label="Enter fullscreen"
+            title="Toggle fullscreen"
+          >
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"></path>
+            </svg>
+            <span id="fullscreenBtnLabel">Fullscreen</span>
+          </button>
+        </div>
 
-          <!-- 16:9 GAME CONTAINER: data-state: "ready" -> "loading" -> "playing" -->
+        <div class="stage-frame">
+          <!-- GAME CONTAINER: data-state: "ready" -> "loading" -> "playing" -->
           <div class="stage" id="stage" data-state="ready">
             <div class="stage__screen" id="screen">
-              <span class="stage__hud-corner stage__hud-corner--tl" aria-hidden="true"></span>
-              <span class="stage__hud-corner stage__hud-corner--tr" aria-hidden="true"></span>
-              <span class="stage__hud-corner stage__hud-corner--bl" aria-hidden="true"></span>
-              <span class="stage__hud-corner stage__hud-corner--br" aria-hidden="true"></span>
-
-              <div class="stage__status" id="stageStatus" aria-hidden="true">
-                <span class="stage__status-slash"></span>
-                <span id="stageStatusText">Stage 01 // Ready to Play</span>
-              </div>
-
               <!-- 1) CLICK-TO-PLAY HERO OVERLAY -->
               <div class="hero-overlay" id="heroOverlay">
                 <!--
@@ -1134,7 +1094,7 @@
                     </svg>
                     <span>Play</span>
                   </button>
-                  <p class="play-meta">Click to load • 16:9 HTML5 build</p>
+                  <p class="play-meta">Click to load • HTML5 build</p>
                 </div>
               </div>
 
@@ -1148,7 +1108,7 @@
 
               <!-- 3) LIVE GAME BUILD SLOT -->
               <div class="game-mount" id="gameMount">
-                <iframe src="game/dist/index.html" title="Zombie Hunter PDX"
+                <iframe id="gameFrame" src="game/dist/index.html" title="Zombie Hunter PDX"
                         allow="autoplay; fullscreen; gamepad" allowfullscreen></iframe>
               </div>
             </div>
@@ -1389,11 +1349,15 @@
   <script>
     (() => {
       const stage = document.getElementById('stage');
+      const stageStatus = document.getElementById('stageStatus');
       const stageStatusText = document.getElementById('stageStatusText');
       const playBtn = document.getElementById('playBtn');
       const navPlayBtn = document.getElementById('navPlayBtn');
       const resetStageBtn = document.getElementById('resetStageBtn');
+      const fullscreenBtn = document.getElementById('fullscreenBtn');
+      const fullscreenBtnLabel = document.getElementById('fullscreenBtnLabel');
       const gameMount = document.getElementById('gameMount');
+      const gameFrame = document.getElementById('gameFrame');
       const gamePlaceholder = document.getElementById('gamePlaceholder');
       const liveRegion = document.getElementById('liveRegion');
 
@@ -1466,6 +1430,7 @@
 
         window.setTimeout(() => {
           stage.dataset.state = 'playing';
+          if (stageStatus) stageStatus.classList.add('is-live');
           stageStatusText.textContent = 'Stage 01 // Live Session';
           announce('Zombie Hunter PDX is ready');
         }, 1700);
@@ -1477,9 +1442,50 @@
       if (resetStageBtn) {
         resetStageBtn.addEventListener('click', () => {
           stage.dataset.state = 'ready';
+          if (stageStatus) stageStatus.classList.remove('is-live');
           stageStatusText.textContent = 'Stage 01 // Ready to Play';
           announce('Returned to title screen');
         });
+      }
+
+      // Fullscreen toggle on the game iframe
+      if (fullscreenBtn && gameFrame) {
+        const canFullscreen =
+          typeof gameFrame.requestFullscreen === 'function' ||
+          typeof gameFrame.webkitRequestFullscreen === 'function';
+
+        if (!canFullscreen) {
+          fullscreenBtn.hidden = true;
+        } else {
+          const syncFullscreenUI = () => {
+            const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+            if (fullscreenBtnLabel) {
+              fullscreenBtnLabel.textContent = isFs ? 'Exit Fullscreen' : 'Fullscreen';
+            }
+            fullscreenBtn.setAttribute('aria-label', isFs ? 'Exit fullscreen' : 'Enter fullscreen');
+          };
+
+          fullscreenBtn.addEventListener('click', () => {
+            const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+            if (fsEl) {
+              const exit = document.exitFullscreen || document.webkitExitFullscreen;
+              if (exit) exit.call(document);
+              return;
+            }
+            const req = gameFrame.requestFullscreen || gameFrame.webkitRequestFullscreen;
+            if (req) {
+              Promise.resolve(req.call(gameFrame)).catch(() => {});
+            }
+            if (stage.dataset.state === 'ready') {
+              stage.dataset.state = 'playing';
+              if (stageStatus) stageStatus.classList.add('is-live');
+              stageStatusText.textContent = 'Stage 01 // Live Session';
+            }
+          });
+
+          document.addEventListener('fullscreenchange', syncFullscreenUI);
+          document.addEventListener('webkitfullscreenchange', syncFullscreenUI);
+        }
       }
 
       // Placeholder nav links feedback
