@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy Policy — Zombie Hunter PDX | PDX ByteWorks</title>
+  <meta name="description" content="Privacy Policy for Zombie Hunter PDX by PDX ByteWorks, covering cookies, local storage, analytics, and future third-party advertising disclosures.">
+  <meta name="theme-color" content="#06080b">
+
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect width='28' height='28' rx='5' fill='%230b0f15'/%3E%3Cpath d='M14 3.2 23.4 8.6v10.8L14 24.8 4.6 19.4V8.6Z' fill='none' stroke='%23cfd8e1' stroke-width='1.8'/%3E%3Cpath d='M10.4 19V9.4h4.2a3.3 3.3 0 0 1 0 6.6h-4.2' fill='none' stroke='%23ff6a3e' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg: #06080b;
+      --bg-elevated: #0d1219;
+      --panel: #10161f;
+      --steel: #6a7685;
+      --steel-bright: #cfd8e1;
+      --steel-dim: #2b3440;
+      --accent: #ff6a3e;
+      --accent-hot: #ff875e;
+      --accent-glow: rgba(255, 106, 62, 0.42);
+      --text: #eef2f6;
+      --text-muted: #98a4b3;
+      --grid-line: rgba(130, 150, 175, 0.08);
+      --font-display: 'Barlow Condensed', system-ui, -apple-system, sans-serif;
+      --font-ui: 'Inter', system-ui, -apple-system, sans-serif;
+      --nav-h: 64px;
+      --max-w: 1120px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-ui);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 80% 45% at 50% 0%, rgba(255, 106, 62, 0.08), transparent 65%),
+        radial-gradient(ellipse 65% 35% at 50% 98%, rgba(255, 106, 62, 0.06), transparent 70%),
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+      background-attachment: fixed;
+      color: var(--text);
+      line-height: 1.62;
+    }
+
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      height: var(--nav-h);
+      background: rgba(6, 8, 11, 0.86);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(154, 170, 189, 0.16);
+    }
+
+    .nav {
+      max-width: var(--max-w);
+      height: 100%;
+      margin: 0 auto;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      color: var(--steel-bright);
+      text-decoration: none;
+      font-family: var(--font-display);
+      font-size: 1.38rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      line-height: 1;
+    }
+    .brand__mark {
+      width: 30px;
+      height: 30px;
+      color: var(--steel-bright);
+      flex-shrink: 0;
+    }
+    .brand__accent {
+      stroke: var(--accent);
+    }
+    .brand__sub {
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .nav__right {
+      display: flex;
+      align-items: center;
+      gap: 26px;
+    }
+
+    .nav__links {
+      display: flex;
+      align-items: center;
+      gap: 26px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .nav__links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      padding: 6px 0;
+      transition: color 0.18s ease;
+    }
+    .nav__links a:hover,
+    .nav__links a:focus-visible {
+      color: var(--text);
+    }
+
+    .nav-play-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 14px;
+      background: rgba(255, 106, 62, 0.1);
+      border: 1px solid rgba(255, 106, 62, 0.65);
+      color: var(--text);
+      font-family: var(--font-display);
+      font-size: 0.92rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      text-decoration: none;
+      clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+      transition: background 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .nav-play-btn svg {
+      width: 11px;
+      height: 11px;
+      color: var(--accent);
+    }
+    .nav-play-btn:hover,
+    .nav-play-btn:focus-visible {
+      background: var(--accent);
+      border-color: var(--accent-hot);
+      color: #0b0e12;
+      box-shadow: 0 0 18px var(--accent-glow);
+    }
+    .nav-play-btn:hover svg,
+    .nav-play-btn:focus-visible svg {
+      color: #0b0e12;
+    }
+
+    .policy-main {
+      flex: 1;
+      width: 100%;
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 48px 24px 64px;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 22px;
+      color: var(--accent-hot);
+      text-decoration: none;
+      font-family: var(--font-display);
+      font-size: 0.88rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+    .back-link:hover,
+    .back-link:focus-visible {
+      color: var(--text);
+      text-decoration: underline;
+    }
+
+    .kicker {
+      margin: 0 0 6px;
+      font-family: var(--font-display);
+      font-size: 0.86rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .page-title {
+      margin: 0 0 10px;
+      font-family: var(--font-display);
+      font-size: clamp(2.1rem, 4vw, 3rem);
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      line-height: 1.04;
+      text-transform: uppercase;
+      color: var(--text);
+    }
+
+    .page-meta {
+      margin: 0 0 32px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .chamfer-card {
+      position: relative;
+      background: linear-gradient(180deg, rgba(22, 29, 39, 0.94) 0%, rgba(12, 17, 24, 0.96) 100%);
+      padding: 1px;
+      clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px), 0 14px);
+    }
+    .chamfer-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(207, 216, 225, 0.36), rgba(75, 89, 107, 0.2) 45%, rgba(207, 216, 225, 0.24));
+      z-index: 0;
+    }
+    .chamfer-card__inner {
+      position: relative;
+      z-index: 1;
+      padding: 32px 34px;
+      background: linear-gradient(180deg, #121821 0%, #0b0f16 100%);
+      clip-path: polygon(13px 0, calc(100% - 13px) 0, 100% 13px, 100% calc(100% - 13px), calc(100% - 13px) 100%, 13px 100%, 0 calc(100% - 13px), 0 13px);
+    }
+
+    .policy-section + .policy-section {
+      margin-top: 28px;
+      padding-top: 24px;
+      border-top: 1px solid rgba(154, 170, 189, 0.14);
+    }
+
+    .policy-section h2 {
+      margin: 0 0 10px;
+      font-family: var(--font-display);
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--steel-bright);
+    }
+
+    .policy-section p,
+    .policy-section li {
+      margin: 0 0 12px;
+      font-size: 0.94rem;
+      color: #c2ccd8;
+    }
+
+    .policy-section ul {
+      margin: 8px 0 12px;
+      padding-left: 20px;
+    }
+
+    .policy-section a {
+      color: var(--accent-hot);
+      text-decoration: underline;
+    }
+
+    .status-note {
+      padding: 14px 16px;
+      border-left: 2px solid var(--accent);
+      background: rgba(255, 106, 62, 0.08);
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    .footer {
+      border-top: 1px solid rgba(154, 170, 189, 0.14);
+      padding: 26px 24px 32px;
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+    .footer p {
+      margin: 0;
+    }
+    .footer__links {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin-top: 8px;
+    }
+    .footer__link {
+      color: var(--text-muted);
+      text-decoration: none;
+    }
+    .footer__link:hover,
+    .footer__link:focus-visible {
+      color: var(--accent-hot);
+      text-decoration: underline;
+    }
+    .footer__sep {
+      color: rgba(154, 170, 189, 0.35);
+    }
+
+    @media (max-width: 780px) {
+      .nav {
+        padding: 0 14px;
+        gap: 12px;
+      }
+      .brand {
+        font-size: 1.15rem;
+        gap: 8px;
+      }
+      .brand__mark {
+        width: 24px;
+        height: 24px;
+      }
+      .nav__links {
+        gap: 12px;
+      }
+      .nav__links a {
+        font-size: 0.84rem;
+      }
+      .nav-play-btn {
+        display: none;
+      }
+      .policy-main {
+        padding: 32px 16px 48px;
+      }
+      .chamfer-card__inner {
+        padding: 24px 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <nav class="nav" aria-label="Primary">
+      <a class="brand" href="/" aria-label="PDX ByteWorks — home">
+        <svg class="brand__mark" viewBox="0 0 28 28" aria-hidden="true" focusable="false">
+          <path d="M14 1.8 24.6 7.9v12.2L14 26.2 3.4 20.1V7.9Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"></path>
+          <path class="brand__accent" d="M10.4 19.4V8.6h4.4a3.5 3.5 0 0 1 0 7h-4.4" fill="none" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="round"></path>
+        </svg>
+        <span class="brand__text">PDX <span class="brand__sub">ByteWorks</span></span>
+      </a>
+
+      <div class="nav__right">
+        <ul class="nav__links" role="list">
+          <li><a href="/#roadmap">Roadmap</a></li>
+          <li><a href="/#about">About</a></li>
+        </ul>
+
+        <a class="nav-play-btn" href="/">
+          <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+            <path d="M4 2.2v11.6L14 8Z" fill="currentColor"></path>
+          </svg>
+          <span>Play Game</span>
+        </a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="policy-main">
+    <a class="back-link" href="/">&larr; Back to Zombie Hunter PDX</a>
+    <p class="kicker">PDX ByteWorks LLC</p>
+    <h1 class="page-title">Privacy Policy</h1>
+    <p class="page-meta">Last updated: December 24, 2026 &bull; Applies to Zombie Hunter PDX and its web wrapper.</p>
+
+    <article class="chamfer-card">
+      <div class="chamfer-card__inner">
+        <section class="policy-section">
+          <h2>Overview</h2>
+          <p>
+            PDX ByteWorks LLC ("we," "us," or "our") operates <strong>Zombie Hunter PDX</strong>.
+            We aim to keep data collection minimal so you can play directly in your browser without
+            unnecessary accounts or intrusive tracking.
+          </p>
+          <p class="status-note">
+            <strong>Current Ad Status:</strong> While hosted on preview/development domains
+            (including <code>*.workers.dev</code>), third-party ad network scripts are disabled.
+            Side-rail placements currently display PDX ByteWorks house promotions only.
+          </p>
+        </section>
+
+        <section class="policy-section">
+          <h2>Cookies &amp; Local Storage</h2>
+          <p>
+            Zombie Hunter PDX may use your browser's local storage or session storage solely to
+            remember in-game state, audio preferences, unlocked progress, or interface settings on
+            your device. This data remains in your browser and is not sold to third parties.
+          </p>
+          <p>
+            You can clear cookies and local storage at any time through your browser settings.
+          </p>
+        </section>
+
+        <section class="policy-section">
+          <h2>Analytics &amp; Server Logs</h2>
+          <p>
+            Our hosting provider (Cloudflare Workers) automatically processes standard technical
+            request information such as IP address, browser type, referring URL, requested path,
+            and timestamp to deliver the site reliably, mitigate abuse, and measure aggregate
+            performance and uptime.
+          </p>
+        </section>
+
+        <section class="policy-section">
+          <h2>Future Third-Party Advertising</h2>
+          <p>
+            Once Zombie Hunter PDX moves to a custom domain, we may enable third-party advertising
+            services such as <strong>Google AdSense</strong> or <strong>Google H5 Games Ads</strong>
+            in the designated ad slots or optional rewarded placements to support ongoing development.
+          </p>
+          <ul>
+            <li>
+              Third-party vendors, including Google, may use cookies or similar technologies to serve
+              ads based on prior visits to this site or other websites.
+            </li>
+            <li>
+              Where required by law (for example, in the EEA, UK, or applicable US states), consent
+              controls will be presented before personalized ads are enabled.
+            </li>
+            <li>
+              You may opt out of personalized advertising by visiting
+              <a href="https://adssettings.google.com/" target="_blank" rel="noopener noreferrer">Google Ads Settings</a>
+              or <a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer">aboutads.info</a>.
+            </li>
+          </ul>
+        </section>
+
+        <section class="policy-section">
+          <h2>Feedback &amp; External Links</h2>
+          <p>
+            If you use the "Report a Bug / Feedback" form, your browser opens your default email
+            client to send a message to us directly—no form data is stored by this web wrapper.
+            Links to external sites or stores (such as OmniVault or our shop) are governed by their
+            respective privacy policies.
+          </p>
+        </section>
+
+        <section class="policy-section">
+          <h2>Children's Privacy</h2>
+          <p>
+            We do not knowingly collect personal information from children under 13. If you believe
+            personal data has been provided inadvertently, please contact us so we can address it promptly.
+          </p>
+        </section>
+
+        <section class="policy-section">
+          <h2>Changes &amp; Contact</h2>
+          <p>
+            We may update this Privacy Policy as new features, analytics, or advertising partners are
+            introduced. Updates will be posted on this page with a revised effective date.
+          </p>
+          <p>
+            Questions about this policy can be sent to
+            <a href="mailto:support@pdxbyteworks.com">support@pdxbyteworks.com</a>.
+          </p>
+        </section>
+      </div>
+    </article>
+  </main>
+
+  <footer class="footer">
+    <p>© 2026 PDX ByteWorks. All rights reserved.</p>
+    <div class="footer__links">
+      <a class="footer__link" href="/">Back to Game</a>
+      <span class="footer__sep" aria-hidden="true">•</span>
+      <a class="footer__link" href="/privacy">Privacy Policy</a>
+      <span class="footer__sep" aria-hidden="true">•</span>
+      <a class="footer__link" href="/ads.txt">ads.txt</a>
+    </div>
+  </footer>
+</body>
+</html>

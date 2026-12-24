@@ -61,7 +61,7 @@
       background-attachment: fixed;
       color: var(--text);
       line-height: 1.55;
-      overflow-x: hidden;
+      overflow-x: clip;
     }
 
     /* Screen-reader & skip link */
@@ -227,15 +227,259 @@
     }
 
     /* ============================================================
+       3-COLUMN RESPONSIVE AD-RAIL LAYOUT
+       ============================================================ */
+    .game-layout-grid {
+      display: grid;
+      grid-template-columns: 180px minmax(0, 1fr) 180px;
+      gap: 20px;
+      align-items: start;
+      max-width: 1680px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .game-layout-center {
+      min-width: 0;
+      width: 100%;
+    }
+
+    .ad-rail {
+      position: sticky;
+      top: calc(var(--nav-h) + 20px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      width: 180px;
+      min-width: 0;
+      z-index: 10;
+    }
+
+    .ad-rail__label {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: rgba(152, 164, 179, 0.62);
+      line-height: 1;
+      text-align: center;
+      user-select: none;
+    }
+
+    /* Standardized IAB Wide Skyscraper (160x600) container */
+    .ad-slot {
+      position: relative;
+      width: 160px;
+      height: 600px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border-radius: 6px;
+      border: 1px solid rgba(154, 170, 189, 0.18);
+      background: rgba(12, 17, 24, 0.86);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+    }
+
+    .ad-slot[data-ad-mode="network"] .house-ad {
+      display: none;
+    }
+
+    /* House-ad placeholder matching PDX ByteWorks dark tactical theme */
+    .house-ad {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      width: 100%;
+      height: 100%;
+      padding: 20px 14px 18px;
+      text-align: center;
+      background:
+        radial-gradient(ellipse 110% 45% at 50% 0%, rgba(255, 106, 62, 0.16), transparent 70%),
+        radial-gradient(ellipse 110% 35% at 50% 100%, rgba(255, 106, 62, 0.1), transparent 70%),
+        linear-gradient(180deg, rgba(18, 24, 34, 0.96) 0%, rgba(9, 13, 19, 0.98) 100%);
+    }
+
+    .house-ad__top {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .house-ad__badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 106, 62, 0.4);
+      background: rgba(255, 106, 62, 0.1);
+      color: var(--accent-hot);
+      font-family: var(--font-display);
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      line-height: 1.2;
+    }
+
+    .house-ad__icon {
+      width: 52px;
+      height: 52px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(255, 106, 62, 0.45);
+      border-radius: 8px;
+      background: rgba(255, 106, 62, 0.08);
+      color: var(--accent);
+      box-shadow: inset 0 0 16px rgba(255, 106, 62, 0.14);
+    }
+
+    .house-ad__icon svg {
+      width: 26px;
+      height: 26px;
+    }
+
+    .house-ad__title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 1.38rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      line-height: 1.06;
+      text-transform: uppercase;
+      color: var(--text);
+    }
+
+    .house-ad__copy {
+      margin: 0;
+      font-size: 0.78rem;
+      line-height: 1.5;
+      color: #b7c3d1;
+    }
+
+    .house-ad__list {
+      margin: 4px 0 0;
+      padding: 12px 0;
+      list-style: none;
+      border-top: 1px solid rgba(154, 170, 189, 0.14);
+      border-bottom: 1px solid rgba(154, 170, 189, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.72rem;
+      color: var(--steel-bright);
+      text-align: left;
+    }
+
+    .house-ad__list li {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      line-height: 1.3;
+    }
+
+    .house-ad__list li::before {
+      content: "";
+      width: 5px;
+      height: 5px;
+      background: var(--accent);
+      transform: rotate(45deg);
+      flex-shrink: 0;
+    }
+
+    .house-ad__actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .house-ad__cta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      padding: 10px 10px;
+      border: 1px solid #ff9a76;
+      background: linear-gradient(180deg, #ff7a4d 0%, #e44d24 100%);
+      color: #0b0e12;
+      font-family: var(--font-display);
+      font-size: 0.86rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      text-decoration: none;
+      clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+      box-shadow: 0 0 16px rgba(255, 106, 62, 0.28);
+      transition: filter 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+    }
+
+    .house-ad__cta:hover,
+    .house-ad__cta:focus-visible {
+      filter: brightness(1.08);
+      box-shadow: 0 0 22px rgba(255, 106, 62, 0.5);
+      transform: translateY(-1px);
+    }
+
+    .house-ad__secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid rgba(154, 170, 189, 0.24);
+      border-radius: 4px;
+      background: rgba(16, 22, 31, 0.7);
+      color: var(--steel-bright);
+      font-family: var(--font-display);
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      text-decoration: none;
+      transition: border-color 0.16s ease, color 0.16s ease;
+    }
+
+    .house-ad__secondary:hover,
+    .house-ad__secondary:focus-visible {
+      border-color: rgba(255, 106, 62, 0.65);
+      color: var(--text);
+    }
+
+    .house-ad__brand {
+      margin: 4px 0 0;
+      font-family: var(--font-display);
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(152, 164, 179, 0.6);
+    }
+
+    /* Fullscreen safety: never allow side rails to overlap or intercept focus */
+    :fullscreen .ad-rail,
+    :-webkit-full-screen .ad-rail,
+    body.is-fullscreen .ad-rail {
+      display: none !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+
+    /* ============================================================
        HERO: FULL-WIDTH GAME CONTAINER
        ============================================================ */
     .hero {
-      padding: 12px 16px 12px;
+      padding: 0 0 12px;
     }
 
     .hero__stage-wrap {
       width: 100%;
-      max-width: min(1440px, 96vw);
+      max-width: 100%;
       margin: 0 auto;
     }
 
@@ -572,8 +816,9 @@
        ============================================================ */
     .below {
       max-width: var(--max-w);
+      width: 100%;
       margin: 0 auto;
-      padding: 56px 24px 64px;
+      padding: 56px 0 64px;
       display: flex;
       flex-direction: column;
       gap: 64px;
@@ -1140,6 +1385,26 @@
     .footer p {
       margin: 0;
     }
+    .footer__links {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      margin-top: 8px;
+    }
+    .footer__link {
+      color: var(--text-muted);
+      text-decoration: none;
+      transition: color 0.16s ease;
+    }
+    .footer__link:hover,
+    .footer__link:focus-visible {
+      color: var(--accent-hot);
+      text-decoration: underline;
+    }
+    .footer__sep {
+      color: rgba(154, 170, 189, 0.35);
+    }
 
     /* ============================================================
        FEEDBACK MODAL
@@ -1247,6 +1512,20 @@
     /* ============================================================
        RESPONSIVE
        ============================================================ */
+    @media (max-width: 1279px) {
+      .game-layout-grid {
+        grid-template-columns: 1fr;
+        gap: 0;
+        padding: 12px 16px;
+      }
+      .ad-rail {
+        display: none;
+      }
+      .below {
+        padding: 48px 0 56px;
+      }
+    }
+
     @media (max-width: 780px) {
       .nav {
         padding: 0 14px;
@@ -1318,7 +1597,7 @@
         font-size: 0.7rem;
       }
       .below {
-        padding: 40px 16px 52px;
+        padding: 40px 0 48px;
         gap: 48px;
       }
       .teaser__banner-inner,
@@ -1403,11 +1682,51 @@
   </header>
 
   <main id="top">
+    <div class="game-layout-grid" id="gameLayoutGrid" data-ad-mode="house">
+      <!-- LEFT AD RAIL (160x600 IAB Wide Skyscraper) -->
+      <aside class="ad-rail ad-rail--left" aria-label="Advertisement">
+        <p class="ad-rail__label">Advertisement</p>
+        <div class="ad-slot" id="ad-slot-left" data-ad-mode="house" data-ad-slot-name="left-rail">
+          <div class="house-ad" data-house-ad="omnivault">
+            <div class="house-ad__top">
+              <span class="house-ad__badge">PDX ByteWorks</span>
+              <div class="house-ad__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                  <circle cx="12" cy="12" r="3.5"></circle>
+                  <path d="M12 8.5V7M12 17v-1.5M8.5 12H7M17 12h-1.5"></path>
+                </svg>
+              </div>
+              <h2 class="house-ad__title">OmniVault</h2>
+              <p class="house-ad__copy">
+                Fast, private, user-first tools built for ChromeOS &amp; GooglebookOS.
+              </p>
+            </div>
 
-    <!-- ============================================================
-         HERO: FULL-WIDTH GAME CONTAINER
-         ============================================================ -->
-    <section class="hero" aria-label="Zombie Hunter PDX game">
+            <ul class="house-ad__list" role="list">
+              <li>Local-first vault design</li>
+              <li>Zero-bloat interface</li>
+              <li>Made in Portland, OR</li>
+            </ul>
+
+            <div class="house-ad__actions">
+              <!-- Matches existing OmniVault nav destination -->
+              <a class="house-ad__cta" href="#" data-placeholder="omnivault">
+                Explore OmniVault
+              </a>
+              <p class="house-ad__brand">House Placement</p>
+            </div>
+          </div>
+          <!-- Network ad tag mounts here when AD_MODE === "network" on a custom domain -->
+        </div>
+      </aside>
+
+      <!-- CENTER COLUMN: GAME CONTAINER & CONTENT -->
+      <div class="game-layout-center">
+        <!-- ============================================================
+             HERO: FULL-WIDTH GAME CONTAINER
+             ============================================================ -->
+        <section class="hero" aria-label="Zombie Hunter PDX game">
       <div class="hero__stage-wrap">
         <div class="stage-bar">
           <div class="stage-bar__left">
@@ -1791,7 +2110,52 @@
           </div>
         </div>
       </section>
+      </div>
+      <!-- /.below -->
+      </div>
+      <!-- /.game-layout-center -->
+
+      <!-- RIGHT AD RAIL (160x600 IAB Wide Skyscraper) -->
+      <aside class="ad-rail ad-rail--right" aria-label="Advertisement">
+        <p class="ad-rail__label">Advertisement</p>
+        <div class="ad-slot" id="ad-slot-right" data-ad-mode="house" data-ad-slot-name="right-rail">
+          <div class="house-ad" data-house-ad="shop-roadmap">
+            <div class="house-ad__top">
+              <span class="house-ad__badge">PDX ByteWorks</span>
+              <div class="house-ad__icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2.5 20.5 7.4v9.2L12 21.5l-8.5-4.9V7.4Z"></path>
+                  <path d="M12 21.5V12M20.5 7.4 12 12 3.5 7.4"></path>
+                </svg>
+              </div>
+              <h2 class="house-ad__title">Shop &amp; Roadmap</h2>
+              <p class="house-ad__copy">
+                Track upcoming stages, gear drops, and indie builds from Bridgetown.
+              </p>
+            </div>
+
+            <ul class="house-ad__list" role="list">
+              <li>Shanghai Tunnels next</li>
+              <li>Military Base hub</li>
+              <li>PDX ByteWorks Shop</li>
+            </ul>
+
+            <div class="house-ad__actions">
+              <!-- Matches existing Roadmap and Shop nav destinations -->
+              <a class="house-ad__cta" href="#roadmap">
+                View Roadmap
+              </a>
+              <a class="house-ad__secondary" href="#" data-placeholder="shop">
+                Visit Shop
+              </a>
+              <p class="house-ad__brand">House Placement</p>
+            </div>
+          </div>
+          <!-- Network ad tag mounts here when AD_MODE === "network" on a custom domain -->
+        </div>
+      </aside>
     </div>
+    <!-- /.game-layout-grid -->
   </main>
 
   <!-- ============================================================
@@ -1799,6 +2163,13 @@
        ============================================================ -->
   <footer class="footer">
     <p>© 2026 PDX ByteWorks. All rights reserved.</p>
+    <div class="footer__links">
+      <a class="footer__link" href="/privacy">Privacy Policy</a>
+      <span class="footer__sep" aria-hidden="true">•</span>
+      <a class="footer__link" href="#roadmap">Roadmap</a>
+      <span class="footer__sep" aria-hidden="true">•</span>
+      <a class="footer__link" href="#about">About</a>
+    </div>
   </footer>
 
   <!-- ============================================================
@@ -1838,8 +2209,36 @@
   <!-- Screen-reader announcements for game state changes. -->
   <p class="sr-only" id="liveRegion" aria-live="polite"></p>
 
+  <!--
+    THIRD-PARTY AD NETWORK SCRIPT (DISABLED ON *.workers.dev)
+    Once approved on a custom domain, uncomment and insert your live script URL
+    (e.g. Google AdSense / H5 Games Ads) and switch AD_CONFIG.AD_MODE to "network".
+
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX"
+            crossorigin="anonymous"></script>
+  -->
+
   <script>
     (() => {
+      // Single toggle controlling ad slots: "house" | "network"
+      // Keep set to "house" while running on *.workers.dev.
+      const AD_CONFIG = Object.freeze({
+        AD_MODE: 'house',
+        LEFT_SLOT_ID: 'ad-slot-left',
+        RIGHT_SLOT_ID: 'ad-slot-right',
+      });
+
+      const gameLayoutGrid = document.getElementById('gameLayoutGrid');
+      const leftAdSlot = document.getElementById(AD_CONFIG.LEFT_SLOT_ID);
+      const rightAdSlot = document.getElementById(AD_CONFIG.RIGHT_SLOT_ID);
+
+      const isWorkersDev = window.location.hostname.endsWith('.workers.dev');
+      const effectiveAdMode = isWorkersDev ? 'house' : AD_CONFIG.AD_MODE;
+
+      [gameLayoutGrid, leftAdSlot, rightAdSlot].forEach((el) => {
+        if (el) el.dataset.adMode = effectiveAdMode;
+      });
+
       const stage = document.getElementById('stage');
       const stageStatus = document.getElementById('stageStatus');
       const stageStatusText = document.getElementById('stageStatusText');
@@ -1951,6 +2350,7 @@
         } else {
           const syncFullscreenUI = () => {
             const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+            document.body.classList.toggle('is-fullscreen', isFs);
             if (fullscreenBtnLabel) {
               fullscreenBtnLabel.textContent = isFs ? 'Exit Fullscreen' : 'Fullscreen';
             }
